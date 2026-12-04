@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Items — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .item-qty {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      margin-left: auto;
+      flex-shrink: 0;
+      padding-left: 8px;
+    }
+    .item-qty.zero { color: var(--text-muted); }
+    .item-qty.low  { color: var(--warning); }
+    .add-fab {
+      position: fixed;
+      bottom: calc(var(--nav-height) + 16px);
+      right: 16px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .add-fab:hover { background: var(--accent-hover); transform: scale(1.05); }
+    .add-fab svg { width: 22px; height: 22px; }
+    /* Item create modal */
+    .type-selector {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .type-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      text-align: center;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .type-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--border-accent);
+      color: var(--accent);
+    }
+    .asset-fields, .consumable-fields { display: none; }
+    .asset-fields.visible, .consumable-fields.visible { display: block; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1>Items</h1>
+    <div class="header-actions">
+      <button class="header-icon-btn" id="scan-btn" title="Scan barcode" aria-label="Scan barcode">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+          <line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+      </button>
+      <a href="settings.html" class="header-icon-btn" title="Settings" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <!-- Search -->
+    <div class="search-bar">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="search" id="search-input" placeholder="Search items…" autocomplete="off">
+    </div>
+
+    <!-- Filter tabs -->
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active" data-filter="all">All</button>
+      <button class="filter-tab" data-filter="asset">Assets</button>
+      <button class="filter-tab" data-filter="consumable">Consumables</button>
+      <button class="filter-tab" data-filter="plant">Plants</button>
+      <button class="filter-tab" data-filter="restock">Restock</button>
+    </div>
+
+    <!-- Items list -->
+    <div id="items-list">
+      <div class="loading-overlay"><div class="spinner"></div></div>
+    </div>
+  </main>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav" role="navigation">
+    <a href="./" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+    <a href="locations.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+    <a href="scan.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Scan</span></a>
+    <a href="items.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Items</span></a>
+    <a href="shopping.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span></a>
+  </nav>
+
+  <!-- Add item FAB -->
+  <button class="add-fab" id="add-btn" title="Add item" aria-label="Add item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+
+  <!-- Create item modal -->
+  <div class="modal-overlay hidden" id="create-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Item</h2>
+        <button class="modal-close" id="modal-close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="type-selector">
+          <button class="type-btn active" data-type="consumable">Consumable</button>
+          <button class="type-btn" data-type="asset">Asset</button>
+          <button class="type-btn" data-type="plant">Plant</button>
+        </div>
+        <form id="create-form">
+          <input type="hidden" id="item-type" value="consumable">
+          <div class="form-group">
+            <label class="form-label" for="item-name">Name *</label>
+            <input class="form-input" id="item-name" type="text" required placeholder="e.g. AAA Batteries" maxlength="200">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="item-brand">Brand</label>
+              <input class="form-input" id="item-brand" type="text" placeholder="e.g. Energizer">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="item-category">Category</label>
+              <input class="form-input" id="item-category" type="text" placeholder="e.g. Electronics">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="item-barcode">Barcode</label>
+            <input class="form-input" id="item-barcode" type="text" placeholder="Scan or enter barcode">
+          </div>
+          <!-- Consumable-specific -->
+          <div class="consumable-fields visible" id="consumable-fields">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="item-restock">Restock threshold</label>
+                <input class="form-input" id="item-restock" type="number" min="0" placeholder="e.g. 2">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="item-default-qty">Default qty</label>
+                <input class="form-input" id="item-default-qty" type="number" min="1" value="1">
+              </div>
+            </div>
+          </div>
+          <!-- Asset-specific -->
+          <div class="asset-fields" id="asset-fields">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="item-serial">Serial number</label>
+                <input class="form-input" id="item-serial" type="text" placeholder="Optional">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="item-condition">Condition</label>
+                <select class="form-select" id="item-condition">
+                  <option value="">— Select —</option>
+                  <option value="new">New</option>
+                  <option value="like-new">Like new</option>
+                  <option value="good">Good</option>
+                  <option value="fair">Fair</option>
+                  <option value="poor">Poor</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="item-description">Notes</label>
+            <textarea class="form-textarea" id="item-description" rows="2" placeholder="Optional notes"></textarea>
+          </div>
+          <!-- Location at creation -->
+          <div class="form-group">
+            <label class="form-label" for="item-location">Check in to location</label>
+            <select class="form-select" id="item-location">
+              <option value="">— None —</option>
+            </select>
+          </div>
+          <div id="create-error" class="hidden" style="color:var(--danger); font-size:0.875rem; margin-bottom:12px;"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="cancel-btn">Cancel</button>
+        <button class="btn btn-primary" id="save-btn">Add Item</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+
+    let allItems = [];
+    let activeFilter = 'all';
+    let searchQuery = '';
+
+    // ─── Load items ──────────────────────────────────────────────────────────
+    async function loadItems() {
+      try {
+        allItems = await api.get('/api/items');
+        renderItems();
+      } catch (err) {
+        document.getElementById('items-list').innerHTML =
+          `<div class="empty-state"><p style="color:var(--danger)">${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function renderItems() {
+      const list = document.getElementById('items-list');
+      let items = allItems;
+
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        items = items.filter(i =>
+          i.name.toLowerCase().includes(q) ||
+          (i.brand && i.brand.toLowerCase().includes(q)) ||
+          (i.barcode && i.barcode.includes(q))
+        );
+      }
+
+      if (activeFilter === 'asset')     items = items.filter(i => i.type === 'asset');
+      if (activeFilter === 'consumable') items = items.filter(i => i.type === 'consumable');
+      if (activeFilter === 'plant')     items = items.filter(i => i.type === 'plant');
+      if (activeFilter === 'restock')   items = items.filter(i =>
+        i.restock_threshold != null && (i.total_quantity ?? 0) <= i.restock_threshold
+      );
+
+      if (!items.length) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <p>${searchQuery ? 'No items match your search.' : 'No items yet. Add your first item!'}</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(item => {
+        const qty = parseInt(item.total_quantity, 10) || 0;
+        const isLow = item.restock_threshold != null && qty <= item.restock_threshold;
+        const qtyClass = qty === 0 ? 'zero' : (isLow ? 'low' : '');
+        const img = atlasso.safeImageUrl(item.image_url)
+          ? `<img src="${atlasso.imageSrc(item.image_url)}" alt="${escapeHtml(item.name)}" style="width:40px;height:40px;border-radius:var(--radius-sm);object-fit:cover;">`
+          : `<div class="item-icon">${itemTypeIcon(item.type)}</div>`;
+
+        return `
+          <a class="card card-clickable" href="${escapeHtml(window.atlassoUrl(`/item.html?id=${encodeURIComponent(item.id)}`))}" style="text-decoration:none;color:inherit;">
+            <div class="item-card">
+              ${img}
+              <div class="item-info">
+                <div class="name">${escapeHtml(item.name)}</div>
+                <div class="detail">
+                  ${item.brand ? escapeHtml(item.brand) + ' · ' : ''}
+                  <span class="badge badge-muted" style="font-size:0.65rem;padding:1px 5px;">${item.type}</span>
+                  ${item.atlasso_id ? `<span class="badge-id" style="margin-left:4px">${item.atlasso_id}</span>` : ''}
+                </div>
+              </div>
+              <div class="item-qty ${qtyClass}">
+                ${item.type === 'consumable' ? qty : ''}
+                ${isLow ? '<span class="badge badge-warning" style="margin-left:4px">Low</span>' : ''}
+              </div>
+            </div>
+          </a>`;
+      }).join('');
+    }
+
+    // ─── Search & filter ─────────────────────────────────────────────────────
+    let searchTimeout;
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        searchQuery = e.target.value.trim();
+        renderItems();
+      }, 200);
+    });
+
+    document.getElementById('filter-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-tab');
+      if (!btn) return;
+      document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      renderItems();
+    });
+
+    // ─── Scan shortcut ───────────────────────────────────────────────────────
+    document.getElementById('scan-btn').addEventListener('click', () => {
+      window.location.href = window.atlassoUrl('/scan.html?mode=lookup');
+    });
+
+    // ─── Create modal ────────────────────────────────────────────────────────
+    async function openCreateModal() {
+      // Load locations for check-in selector
+      try {
+        const locations = await api.get('/api/locations');
+        const sel = document.getElementById('item-location');
+        sel.innerHTML = '<option value="">— None —</option>' +
+          locations.map(l => `<option value="${l.id}">${escapeHtml(l.name)} (${escapeHtml(l.space_name)})</option>`).join('');
+      } catch {}
+      openModal('create-modal');
+      document.getElementById('item-name').focus();
+    }
+
+    document.getElementById('add-btn').addEventListener('click', openCreateModal);
+    document.getElementById('modal-close').addEventListener('click', () => closeModal('create-modal'));
+    document.getElementById('cancel-btn').addEventListener('click', () => closeModal('create-modal'));
+
+    // Type selector
+    document.querySelectorAll('.type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const type = btn.dataset.type;
+        document.getElementById('item-type').value = type;
+        document.getElementById('consumable-fields').classList.toggle('visible', type === 'consumable');
+        document.getElementById('asset-fields').classList.toggle('visible', type === 'asset');
+      });
+    });
+
+    // Save
+    document.getElementById('save-btn').addEventListener('click', async () => {
+      const errEl = document.getElementById('create-error');
+      errEl.classList.add('hidden');
+      const btn = document.getElementById('save-btn');
+
+      const name = document.getElementById('item-name').value.trim();
+      if (!name) { errEl.textContent = 'Name is required'; errEl.classList.remove('hidden'); return; }
+
+      const type = document.getElementById('item-type').value;
+      const body = {
+        type,
+        name,
+        brand: document.getElementById('item-brand').value.trim() || null,
+        category: document.getElementById('item-category').value.trim() || null,
+        barcode: document.getElementById('item-barcode').value.trim() || null,
+        description: document.getElementById('item-description').value.trim() || null,
+        location_id: document.getElementById('item-location').value || null,
+        quantity: 1,
+      };
+      if (type === 'consumable') {
+        body.restock_threshold = parseInt(document.getElementById('item-restock').value, 10) || null;
+        body.default_quantity  = parseInt(document.getElementById('item-default-qty').value, 10) || 1;
+      }
+      if (type === 'asset') {
+        body.serial_number = document.getElementById('item-serial').value.trim() || null;
+        body.condition     = document.getElementById('item-condition').value || null;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      try {
+        const item = await api.post('/api/items', body);
+        closeModal('create-modal');
+        toast(`${name} added`, 'success');
+        document.getElementById('create-form').reset();
+        window.location.href = window.atlassoUrl(`/item.html?id=${item.id}`);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Add Item';
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    // Check URL params for auto-filter
+    const urlParams = new URLSearchParams(window.location.search);
+    const filterParam = urlParams.get('filter');
+    if (filterParam) {
+      const tab = document.querySelector(`.filter-tab[data-filter="${filterParam}"]`);
+      if (tab) {
+        document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+        tab.classList.add('active');
+        activeFilter = filterParam;
+      }
+    }
+
+    loadItems();
+  </script>
+</body>
+</html>

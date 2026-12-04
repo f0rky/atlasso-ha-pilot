@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <div class="onboarding-page">
+    <div class="onboarding-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 8V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v1"/>
+        <path d="M3 8h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/>
+        <path d="M10 12h4"/>
+      </svg>
+    </div>
+
+    <!-- Step 1: Space -->
+    <div id="step-1">
+      <p class="onboarding-step">Step 1 of 2</p>
+      <h1 class="onboarding-title">Create your first space</h1>
+      <p class="onboarding-subtitle">
+        A space is a top-level container like "Home", "Office", or "Workshop".
+        You can add more later from settings.
+      </p>
+      <form class="onboarding-form" id="space-form">
+        <div class="form-group">
+          <label class="form-label" for="space-name">Space name *</label>
+          <input
+            class="form-input"
+            id="space-name"
+            type="text"
+            placeholder="e.g. Home"
+            required
+            autofocus
+            maxlength="80"
+          >
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="space-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          Continue
+        </button>
+        <div id="space-error" class="hidden" style="margin-top:12px; color:var(--danger); font-size:0.875rem; text-align:center;"></div>
+      </form>
+    </div>
+
+    <!-- Step 2: Location -->
+    <div id="step-2" class="hidden">
+      <p class="onboarding-step">Step 2 of 2</p>
+      <h1 class="onboarding-title">Add your first location</h1>
+      <p class="onboarding-subtitle">
+        Locations live inside a space — things like "Kitchen Shelf", "Garage Cabinet", or "Desk Drawer".
+        You need at least one to start tracking items.
+      </p>
+      <form class="onboarding-form" id="location-form">
+        <div class="form-group">
+          <label class="form-label" for="loc-name">Location name *</label>
+          <input
+            class="form-input"
+            id="loc-name"
+            type="text"
+            placeholder="e.g. Kitchen Shelf"
+            required
+            maxlength="100"
+          >
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="loc-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          Create Location &amp; Get Started
+        </button>
+        <div id="loc-error" class="hidden" style="margin-top:12px; color:var(--danger); font-size:0.875rem; text-align:center;"></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    let createdSpaceId = null;
+
+    // If a space already exists (re-running onboarding for missing location),
+    // skip step 1 and go straight to location creation.
+    (async () => {
+      try {
+        const spaces = await api.get('/api/spaces');
+        if (spaces.length > 0) {
+          createdSpaceId = spaces[0].id;
+          document.getElementById('step-1').classList.add('hidden');
+          document.getElementById('step-2').classList.remove('hidden');
+          // Update step indicator to reflect we only need step 2
+          document.querySelector('#step-2 .onboarding-step').textContent = 'Almost there';
+          document.getElementById('loc-name').focus();
+        }
+      } catch {}
+    })();
+
+    // ─── Step 1: Space ────────────────────────────────────────────────────────
+    document.getElementById('space-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('space-btn');
+      const errEl = document.getElementById('space-error');
+      const name = document.getElementById('space-name').value.trim();
+      if (!name) return;
+
+      btn.disabled = true;
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Saving…`;
+      errEl.classList.add('hidden');
+
+      try {
+        const space = await api.post('/api/spaces', { name });
+        createdSpaceId = space.id;
+
+        // Move to step 2
+        document.getElementById('step-1').classList.add('hidden');
+        const step2 = document.getElementById('step-2');
+        step2.classList.remove('hidden');
+        document.getElementById('loc-name').focus();
+      } catch (err) {
+        errEl.textContent = err.message || 'Failed to create space';
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Continue`;
+      }
+    });
+
+    // ─── Step 2: Location ─────────────────────────────────────────────────────
+    document.getElementById('location-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loc-btn');
+      const errEl = document.getElementById('loc-error');
+      const name = document.getElementById('loc-name').value.trim();
+      if (!name) return;
+
+      btn.disabled = true;
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Creating…`;
+      errEl.classList.add('hidden');
+
+      try {
+        await api.post('/api/locations', { name, space_id: createdSpaceId });
+        window.location.href = window.atlassoUrl('/');
+      } catch (err) {
+        errEl.textContent = err.message || 'Failed to create location';
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Create Location & Get Started`;
+      }
+    });
+  </script>
+</body>
+</html>

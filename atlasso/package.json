@@ -1,0 +1,37 @@
+{
+  "name": "atlasso",
+  "version": "0.1.0",
+  "description": "Inventory & Stock Tracking — Multi-user cloud edition",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "selftest": "node server.js --selftest",
+    "test:packaging": "node --test tests/container-foundation.test.js",
+    "migrate": "node scripts/migrate.js",
+    "import-stash": "node scripts/import-stash.js"
+  },
+  "dependencies": {
+    "@mmote/niimbluelib": "0.0.1-alpha.38",
+    "@workos-inc/node": "^7.0.0",
+    "canvas": "^3.2.1",
+    "cookie-parser": "^1.4.7",
+    "cookie-signature": "^1.2.2",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.3",
+    "express-session": "^1.18.1",
+    "jsbarcode": "^3.12.3",
+    "multer": "^2.5.0",
+    "pg": "^8.13.0",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "better-sqlite3": "^11.0.0"
+  },
+  "overrides": {
+    "qs": "^6.17.1",
+    "cookie": "^0.7.2"
+  },
+  "private": true
+}

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nutrients — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .nutrient-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .nutrient-row:last-child { border-bottom: none; }
+    .nutrient-name { font-size: 0.9375rem; font-weight: 500; }
+    .nutrient-meta { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+    .nutrient-desc { font-size: 0.8125rem; color: var(--text-muted); margin-top: 3px; }
+    .category-group { margin-bottom: 24px; }
+    .category-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .add-fab {
+      position: fixed;
+      bottom: calc(var(--nav-height) + 16px);
+      right: 16px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .add-fab:hover { background: var(--accent-hover); transform: scale(1.05); }
+    .add-fab svg { width: 22px; height: 22px; }
+    .cat-chip-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 14px;
+    }
+    .cat-chip-bar::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .cat-chip.active {
+      background: var(--accent-dim);
+      border-color: var(--border-accent);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <button onclick="history.back()" class="header-icon-btn" title="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h1>Nutrients</h1>
+  </header>
+
+  <main class="page-content">
+    <div id="filter-bar" class="cat-chip-bar" style="display:none"></div>
+    <div id="list-area">
+      <div class="loading-overlay"><div class="spinner"></div></div>
+    </div>
+  </main>
+
+  <!-- FAB -->
+  <button class="add-fab" id="add-fab" title="Add nutrient">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+
+  <nav class="bottom-nav" role="navigation">
+    <a href="./" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+    <a href="locations.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+    <a href="scan.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Scan</span></a>
+    <a href="items.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Items</span></a>
+    <a href="shopping.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span></a>
+  </nav>
+
+  <!-- Add / Edit modal -->
+  <div class="modal-overlay hidden" id="nutrient-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="nutrient-modal-title">Add Nutrient</h2>
+        <button class="modal-close" id="nutrient-modal-close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Name *</label>
+          <input class="form-input" id="n-name" type="text" placeholder="e.g. Fish Emulsion" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" id="n-category">
+            <option value="">— None —</option>
+            <option value="fertilizer">Fertilizer</option>
+            <option value="supplement">Supplement</option>
+            <option value="pesticide">Pesticide</option>
+            <option value="fungicide">Fungicide</option>
+            <option value="hormone">Hormone</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-input" id="n-description" rows="3" placeholder="Optional notes…" style="resize:vertical;min-height:72px"></textarea>
+        </div>
+        <div id="nutrient-error" class="hidden" style="color:var(--danger);font-size:0.875rem;margin-top:4px"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="nutrient-cancel">Cancel</button>
+        <button class="btn btn-primary" id="nutrient-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const CATEGORIES = ['fertilizer', 'supplement', 'pesticide', 'fungicide', 'hormone', 'other'];
+
+    let nutrients = [];
+    let filterCat = null;
+    let editingId = null;
+
+    // ─── Load ─────────────────────────────────────────────────────────────────
+    async function load() {
+      try {
+        nutrients = await api.get('/api/nutrients');
+        render();
+      } catch (err) {
+        document.getElementById('list-area').innerHTML =
+          `<div class="empty-state"><p style="color:var(--danger)">${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    // ─── Render ───────────────────────────────────────────────────────────────
+    function render() {
+      renderFilterBar();
+      renderList();
+    }
+
+    function renderFilterBar() {
+      const usedCats = [...new Set(nutrients.map(n => n.category).filter(Boolean))].sort();
+      const bar = document.getElementById('filter-bar');
+      if (usedCats.length < 2) { bar.style.display = 'none'; return; }
+      bar.style.display = 'flex';
+      bar.innerHTML = [
+        `<button class="cat-chip ${!filterCat ? 'active' : ''}" data-cat="">All</button>`,
+        ...usedCats.map(c => `<button class="cat-chip ${filterCat === c ? 'active' : ''}" data-cat="${escapeHtml(c)}">${escapeHtml(capitalize(c))}</button>`)
+      ].join('');
+      bar.querySelectorAll('.cat-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          filterCat = chip.dataset.cat || null;
+          render();
+        });
+      });
+    }
+
+    function renderList() {
+      const area = document.getElementById('list-area');
+      let list = nutrients;
+      if (filterCat) list = nutrients.filter(n => n.category === filterCat);
+
+      if (!list.length) {
+        area.innerHTML = `<div class="empty-state">
+          <p style="color:var(--text-muted);font-size:0.9rem">${filterCat ? 'No nutrients in this category.' : 'No nutrients yet. Tap + to add one.'}</p>
+        </div>`;
+        return;
+      }
+
+      // Group by category
+      const grouped = {};
+      list.forEach(n => {
+        const cat = n.category || 'uncategorized';
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(n);
+      });
+
+      const catOrder = [...CATEGORIES, 'uncategorized'];
+      const sortedKeys = Object.keys(grouped).sort((a, b) => {
+        const ia = catOrder.indexOf(a), ib = catOrder.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      const showGroups = !filterCat && sortedKeys.length > 1;
+
+      if (showGroups) {
+        area.innerHTML = sortedKeys.map(cat => `
+          <div class="category-group">
+            <div class="category-label">${escapeHtml(capitalize(cat))}</div>
+            <div class="card" id="group-${escapeAttr(cat)}">
+              ${renderRows(grouped[cat])}
+            </div>
+          </div>
+        `).join('');
+      } else {
+        area.innerHTML = `<div class="card">${renderRows(list)}</div>`;
+      }
+
+      // Wire up buttons
+      area.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => openEditModal(btn.dataset.edit));
+      });
+      area.querySelectorAll('[data-delete]').forEach(btn => {
+        btn.addEventListener('click', () => deleteNutrient(btn.dataset.delete));
+      });
+    }
+
+    function renderRows(rows) {
+      return rows.map(n => `
+        <div class="nutrient-row">
+          <div style="min-width:0">
+            <div class="nutrient-name">${escapeHtml(n.name)}</div>
+            ${n.category ? `<div class="nutrient-meta">${escapeHtml(capitalize(n.category))}</div>` : ''}
+            ${n.description ? `<div class="nutrient-desc">${escapeHtml(n.description)}</div>` : ''}
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;align-items:flex-start">
+            <button class="btn btn-ghost" data-edit="${n.id}" style="font-size:0.75rem;padding:4px 10px;height:28px">Edit</button>
+            <button class="btn btn-ghost" data-delete="${n.id}" style="font-size:0.75rem;padding:4px 10px;height:28px;color:var(--danger)">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ─── Add modal ────────────────────────────────────────────────────────────
+    document.getElementById('add-fab').addEventListener('click', openAddModal);
+
+    function openAddModal() {
+      editingId = null;
+      document.getElementById('nutrient-modal-title').textContent = 'Add Nutrient';
+      document.getElementById('n-name').value = '';
+      document.getElementById('n-category').value = '';
+      document.getElementById('n-description').value = '';
+      document.getElementById('nutrient-error').classList.add('hidden');
+      document.getElementById('nutrient-save').textContent = 'Add';
+      openModal('nutrient-modal');
+      document.getElementById('n-name').focus();
+    }
+
+    function openEditModal(id) {
+      const n = nutrients.find(x => x.id === id);
+      if (!n) return;
+      editingId = id;
+      document.getElementById('nutrient-modal-title').textContent = 'Edit Nutrient';
+      document.getElementById('n-name').value = n.name;
+      document.getElementById('n-category').value = n.category || '';
+      document.getElementById('n-description').value = n.description || '';
+      document.getElementById('nutrient-error').classList.add('hidden');
+      document.getElementById('nutrient-save').textContent = 'Save';
+      openModal('nutrient-modal');
+      document.getElementById('n-name').focus();
+    }
+
+    document.getElementById('nutrient-modal-close').addEventListener('click', () => closeModal('nutrient-modal'));
+    document.getElementById('nutrient-cancel').addEventListener('click', () => closeModal('nutrient-modal'));
+
+    document.getElementById('nutrient-save').addEventListener('click', async () => {
+      const btn = document.getElementById('nutrient-save');
+      const errEl = document.getElementById('nutrient-error');
+      const name = document.getElementById('n-name').value.trim();
+      if (!name) {
+        errEl.textContent = 'Name is required';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const payload = {
+        name,
+        category: document.getElementById('n-category').value || null,
+        description: document.getElementById('n-description').value.trim() || null,
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      errEl.classList.add('hidden');
+
+      try {
+        if (editingId) {
+          const updated = await api.put(`/api/nutrients/${editingId}`, payload);
+          const idx = nutrients.findIndex(n => n.id === editingId);
+          if (idx !== -1) nutrients[idx] = updated;
+          toast('Nutrient updated', 'success');
+        } else {
+          const created = await api.post('/api/nutrients', payload);
+          nutrients.push(created);
+          toast('Nutrient added', 'success');
+        }
+        closeModal('nutrient-modal');
+        render();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = editingId ? 'Save' : 'Add';
+      }
+    });
+
+    // ─── Delete ───────────────────────────────────────────────────────────────
+    async function deleteNutrient(id) {
+      const n = nutrients.find(x => x.id === id);
+      if (!n) return;
+      if (!confirm(`Delete "${n.name}"?`)) return;
+      try {
+        await api.delete(`/api/nutrients/${id}`);
+        nutrients = nutrients.filter(x => x.id !== id);
+        toast('Deleted', 'info');
+        render();
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+    function capitalize(str) {
+      return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
+    }
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function escapeAttr(str) {
+      return String(str ?? '').replace(/[^a-z0-9_-]/gi, '_');
+    }
+
+    load();
+  </script>
+</body>
+</html>

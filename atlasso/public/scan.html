@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scan — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .scan-container {
+      position: relative;
+      background: #000;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 16px;
+      aspect-ratio: 4/3;
+      max-height: 40dvh;
+    }
+    #reader { width: 100% !important; height: 100% !important; }
+    #reader video { width: 100% !important; height: 100% !important; object-fit: cover; }
+    /* Remove html5-qrcode default styling cruft */
+    #reader img[alt="Info icon"],
+    #reader select,
+    #reader button:not(.scan-overlay *) { display: none !important; }
+    #reader__scan_region { border: none !important; }
+    #reader__scan_region > img { display: none !important; }
+
+    .scan-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .scan-reticle {
+      width: 200px;
+      height: 160px;
+      position: relative;
+    }
+    .scan-reticle::before,
+    .scan-reticle::after {
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+    .scan-reticle::before { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 2px 0 0 0; }
+    .scan-reticle::after  { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 2px 0; }
+    .scan-reticle-tr, .scan-reticle-bl {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+    .scan-reticle-tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 2px 0 0; }
+    .scan-reticle-bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 2px; }
+
+    .scan-controls {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      gap: 8px;
+      pointer-events: all;
+    }
+    .scan-ctrl-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .scan-ctrl-btn svg { width: 18px; height: 18px; }
+    .scan-ctrl-btn.active { background: rgba(168,85,247,0.7); }
+
+    .scan-mode-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .scan-mode-bar::-webkit-scrollbar { display: none; }
+    .mode-chip {
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .mode-chip.active {
+      background: var(--accent-dim);
+      border-color: var(--border-accent);
+      color: var(--accent);
+    }
+
+    .result-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .result-found {
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .result-unknown {
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .manual-entry {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .manual-entry input { flex: 1; }
+
+    /* Stock action row */
+    .stock-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stock-actions .btn { flex: 1; min-width: 100px; }
+
+    /* ── Lookup result panel ───────────────────────────────────────────────── */
+    .lookup-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .lookup-barcode {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+    .lookup-fmt-badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: monospace;
+      white-space: nowrap;
+    }
+    .lookup-image {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      float: right;
+      margin: 0 0 10px 12px;
+    }
+    .lookup-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .lookup-field {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 0.875rem;
+    }
+    .lookup-field-label {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      min-width: 64px;
+      flex-shrink: 0;
+    }
+    .lookup-field-value {
+      color: var(--text-primary);
+      flex: 1;
+      word-break: break-word;
+    }
+    /* Source attribution badges */
+    .source-badge {
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .source-atlasso    { background: rgba(168,85,247,0.18); color: var(--accent); border: 1px solid rgba(168,85,247,0.3); }
+    .source-openfoodfacts { background: rgba(34,197,94,0.15);  color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
+    .source-upcitemdb  { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+    .source-serpapi    { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+    .source-vendor-apple   { background: rgba(148,163,184,0.15); color: var(--text-secondary); border: 1px solid var(--border); }
+    .source-vendor-ubiquiti { background: rgba(148,163,184,0.15); color: var(--text-secondary); border: 1px solid var(--border); }
+    /* No-match empty state */
+    .lookup-no-match {
+      text-align: center;
+      padding: 20px 0 16px;
+      color: var(--text-muted);
+    }
+    .lookup-no-match svg { display: block; margin: 0 auto 10px; opacity: 0.4; }
+    .lookup-no-match p { font-size: 0.875rem; margin: 0; }
+
+    /* YOLO bounding-box canvas overlay */
+    #detect-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none; /* passthrough until a box is tapped */
+      display: none;
+    }
+    #detect-canvas.active {
+      display: block;
+      pointer-events: all;
+    }
+    #yolo-candidates { display:grid; gap:7px; margin:0 0 10px; }
+    .yolo-candidate { width:100%; display:flex; align-items:center; gap:8px; text-align:left; padding:8px 10px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-secondary); cursor:pointer; }
+    .yolo-candidate.selected { border-color:#a855f7; color:var(--text-primary); }
+    .yolo-candidate .candidate-meta { margin-left:auto; font-family:monospace; font-size:.75rem; }
+    .scanner-result-sheet { position:fixed; left:0; right:0; bottom:0; z-index:9999; padding:18px 16px max(18px, env(safe-area-inset-bottom)); background:var(--bg-card); border-top:1px solid var(--border); border-radius:20px 20px 0 0; box-shadow:0 -14px 40px rgba(0,0,0,.25); }
+    .scanner-result-sheet h2 { margin:0 0 6px; font-size:1.15rem; color:var(--text-primary); }
+    .scanner-result-sheet p { margin:0 0 14px; color:var(--text-secondary); font-size:.9rem; }
+    .scanner-result-code { display:block; margin:0 0 14px; color:var(--text-muted); font-size:.82rem; letter-spacing:.04em; word-break:break-all; }
+    .scanner-result-actions { display:flex; gap:10px; }
+    .scanner-result-actions .btn { flex:1; min-height:48px; }
+  </style>
+  <!-- html5-qrcode (vendored — QR code fallback when BarcodeDetector unavailable) -->
+  <script src="vendor/html5-qrcode.min.js"></script>
+  <!-- Quagga2 (vendored — purpose-built 1D barcode scanner for webcam streams) -->
+  <script src="vendor/quagga2.min.js"></script>
+  <!-- zxing-js/library — used for Stage 2 crop decode (replaces html5-qrcode crop path) -->
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="capture-core.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1 id="page-title">Scan</h1>
+    <div class="header-actions">
+      <button class="header-icon-btn" id="torch-btn" title="Toggle torch" style="display:none">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6l-2 4h3l-4 8"/><path d="M9 2v1M15 2v1M6 5l1 1M18 5l-1 1M3 12h1M20 12h1"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <!-- Mode chips -->
+    <div class="scan-mode-bar" id="mode-bar">
+      <button class="mode-chip active" data-mode="lookup">Lookup</button>
+      <button class="mode-chip" data-mode="check-in">Check In</button>
+      <button class="mode-chip" data-mode="check-out">Check Out</button>
+    </div>
+
+    <!-- Camera viewport -->
+    <div class="scan-container">
+      <div id="reader"></div>
+      <!-- YOLO bounding-box canvas (shown only when YOLO scanner is active) -->
+      <canvas id="detect-canvas" aria-hidden="true"></canvas>
+      <div class="scan-overlay" id="scan-reticle-overlay">
+        <div class="scan-reticle">
+          <div class="scan-reticle-tr"></div>
+          <div class="scan-reticle-bl"></div>
+        </div>
+      </div>
+      <div class="scan-controls">
+        <button class="scan-ctrl-btn" id="torch-btn-inner" title="Torch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6l-2 4h3l-4 8"/><path d="M9 2v1M15 2v1"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="scan-result-sheet" class="scanner-result-sheet" style="display:none" role="status" aria-live="polite"></div>
+    </div>
+
+    <!-- Scanner engine badge -->
+    <div id="scanner-badge" style="display:none" aria-hidden="true">
+      <span id="scanner-engine-label" style="background:var(--bg-card);border:1px solid var(--border);border-radius:4px;padding:2px 7px;font-family:monospace">initialising…</span>
+    </div>
+
+    <!-- Camera selector (shown only when multiple cameras available) -->
+    <div id="scan-camera-row" style="display:none;align-items:center;gap:8px;margin-bottom:8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--text-muted)"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </div>
+
+    <!-- Device-independent capture help -->
+    <div id="webcam-tip" style="display:none;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:12px;font-size:0.8rem;color:var(--text-secondary);line-height:1.5">
+      <strong style="color:var(--text-primary)">Need help scanning?</strong>
+      Keep the code sharp, well lit, and inside the frame. If it will not read, use a photo or type the code manually.
+      <span style="display:block;margin-top:4px">USB barcode scanner? Just click the field below and scan — it types the code automatically.</span>
+    </div>
+
+    <div id="yolo-candidates" aria-live="polite"></div>
+
+    <!-- Manual entry -->
+    <div class="manual-entry">
+      <input class="form-input" id="manual-input" type="text" placeholder="Type or scan barcode here…" autocomplete="off" style="height:44px;font-size:0.875rem;">
+      <button class="btn btn-secondary" id="manual-submit" style="height:44px; padding: 0 16px; flex-shrink:0;">Look Up</button>
+      <!-- AI photo fallback: hidden file input, visible button -->
+      <label id="ai-photo-btn" title="Read barcode from a photo (AI)" style="height:44px;width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-secondary);transition:border-color 0.15s">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <input type="file" id="ai-photo-input" accept="image/*" capture="environment" style="display:none">
+      </label>
+    </div>
+
+    <!-- Location selector (for check-in/out modes) -->
+    <div id="location-row" class="form-group hidden">
+      <label class="form-label" for="location-sel">Location</label>
+      <select class="form-select" id="location-sel"><option value="">— Select location —</option></select>
+    </div>
+
+    <!-- Batch toggle (check-in/out only) -->
+    <div id="batch-row" style="display:none;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div>
+        <div style="font-size:0.875rem;font-weight:500">Batch mode</div>
+        <div style="font-size:0.75rem;color:var(--text-muted)">Auto-confirm each scan at qty 1</div>
+      </div>
+      <label style="position:relative;display:inline-block;width:42px;height:24px;cursor:pointer">
+        <input type="checkbox" id="batch-toggle" style="opacity:0;width:0;height:0">
+        <span id="batch-track" style="position:absolute;inset:0;border-radius:12px;background:var(--border);transition:background 0.2s"></span>
+        <span id="batch-thumb" style="position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.3)"></span>
+      </label>
+    </div>
+
+    <!-- Batch tally (visible when batch is active) -->
+    <div id="batch-tally" style="display:none;margin-bottom:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary)">Scanned this session</span>
+        <button class="btn btn-ghost" id="batch-clear-btn" style="font-size:0.75rem;padding:2px 8px;height:24px">Clear</button>
+      </div>
+      <div class="card" id="batch-list" style="padding:8px 12px;max-height:180px;overflow-y:auto"></div>
+    </div>
+
+    <!-- Result area -->
+    <div id="result-area"></div>
+
+
+  </main>
+
+  <nav class="bottom-nav" role="navigation">
+    <a href="./" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+    <a href="locations.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+    <a href="scan.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Scan</span></a>
+    <a href="items.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Items</span></a>
+    <a href="shopping.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    // Diagnostics remain in developer tools; production UI has no telemetry panel.
+    function yoloLog(msg, type) { console.debug('[scanner]', type || 'info', msg); }
+
+    const params = new URLSearchParams(window.location.search);
+
+    // ─── State ───────────────────────────────────────────────────────────────
+    let scanMode   = params.get('mode') || 'lookup';
+    let locationId = params.get('locationId') || null;
+    let scanner    = null;
+    let torchOn    = false;
+    let barcodeGate = new CaptureCore.BarcodeAcceptanceGate({ evidenceWindowMs: 900, cooldownMs: 2500 });
+    const acceptedBarcodeAt = new Map();
+
+    // ─── Immediate capability check ──────────────────────────────────────────
+    // Show what the browser supports before the camera even starts.
+    (async function checkCapabilities() {
+      const hasNative = 'BarcodeDetector' in window;
+      if (hasNative) {
+        const fmts = await BarcodeDetector.getSupportedFormats().catch(() => []);
+        setScannerBadge('Preparing camera…', false);
+      } else {
+        setScannerBadge('Preparing camera…', false);
+      }
+    })();
+    let scanning   = true;
+    let lookupController = null;
+    let lookupGeneration = 0;
+    let scannerResultState = 'scanning';
+    let locations  = [];
+    let batchMode  = false;
+    let batchLog   = []; // [{name, action, ts}]
+
+    // ─── Init ────────────────────────────────────────────────────────────────
+    async function init() {
+      // Load locations
+      try {
+        locations = await api.get('/api/locations');
+        const sel = document.getElementById('location-sel');
+        sel.innerHTML = '<option value="">— Select location —</option>' +
+          locations.map(l => `<option value="${l.id}" ${l.id === locationId ? 'selected' : ''}>${escapeHtml(l.name)} (${escapeHtml(l.space_name)})</option>`).join('');
+        if (locationId) sel.value = locationId;
+      } catch {}
+
+      // Set active mode chip
+      setMode(scanMode);
+
+      // Start scanner
+      startScanner();
+    }
+
+    function invalidateScannerResult() {
+      lookupGeneration++;
+      lookupController?.abort();
+      lookupController = null;
+      scannerResultState = 'scanning';
+      const sheet = document.getElementById('scan-result-sheet');
+      sheet.style.display = scanning ? 'none' : 'block';
+      if (!scanning) sheet.innerHTML = '<h2>Scan controls changed</h2><p>Scan again to confirm with the current mode and location.</p><button class="btn btn-primary" data-rescan>Scan again</button>';
+      document.getElementById('result-area').replaceChildren();
+      // Camera generations still belong exclusively to camera launch/stop lifecycle.
+    }
+
+    function setMode(mode) {
+      if (scanMode !== mode) invalidateScannerResult();
+      scanMode = mode;
+      document.querySelectorAll('.mode-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.mode === mode);
+      });
+      document.getElementById('page-title').textContent =
+        mode === 'lookup' ? 'Scan' :
+        mode === 'check-in' ? 'Check In' : 'Check Out';
+      document.getElementById('location-row').classList.toggle('hidden', mode === 'lookup');
+      const isAction = mode !== 'lookup';
+      document.getElementById('batch-row').style.display = isAction ? 'flex' : 'none';
+      if (!isAction && batchMode) {
+        // turn off batch when switching to lookup
+        batchMode = false;
+        document.getElementById('batch-toggle').checked = false;
+        updateBatchToggleUI();
+      }
+    }
+
+    // ─── Batch toggle UI ─────────────────────────────────────────────────────
+    function updateBatchToggleUI() {
+      document.getElementById('batch-track').style.background = batchMode ? 'var(--accent)' : 'var(--border)';
+      document.getElementById('batch-thumb').style.transform  = batchMode ? 'translateX(18px)' : 'translateX(0)';
+      document.getElementById('batch-tally').style.display    = batchMode ? 'block' : 'none';
+      if (!batchMode) { batchLog = []; renderBatchList(); }
+    }
+
+    function renderBatchList() {
+      const el = document.getElementById('batch-list');
+      if (!batchLog.length) {
+        el.innerHTML = '<p style="color:var(--text-muted);font-size:0.8rem;margin:0">Nothing scanned yet.</p>';
+        return;
+      }
+      el.innerHTML = [...batchLog].reverse().map(e => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-size:0.8125rem">
+          <span>${escapeHtml(e.name)}</span>
+          <span style="color:${e.action === 'check-in' ? 'var(--success)' : 'var(--warning)'};font-weight:500;flex-shrink:0;margin-left:8px">
+            ${e.action === 'check-in' ? '↓ In' : '↑ Out'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('batch-toggle').addEventListener('change', (e) => {
+      batchMode = e.target.checked;
+      updateBatchToggleUI();
+    });
+
+    document.getElementById('batch-clear-btn').addEventListener('click', () => {
+      batchLog = [];
+      renderBatchList();
+    });
+
+    document.querySelectorAll('.mode-chip').forEach(chip => {
+      chip.addEventListener('click', () => setMode(chip.dataset.mode));
+    });
+
+    document.getElementById('location-sel').addEventListener('change', (e) => {
+      invalidateScannerResult();
+      locationId = e.target.value || null;
+    });
+
+    // ─── YOLO Smart Scanner ───────────────────────────────────────────────────
+    // Stage 1: onnxruntime-web web worker detects barcode bounding boxes.
+    // Stage 2: main thread crops the selected box and decodes via BarcodeDetector.
+    // Falls back to the existing scanner chain if the worker fails to load.
+
+    let yoloWorker      = null;
+    let yoloStream      = null;
+    let yoloVideo       = null;
+    let yoloRunning     = false;
+    let yoloReady       = false;  // model loaded
+    let yoloLoopActive  = false;
+    let yoloFrameCount  = 0;
+    let yoloSessionId   = 0;
+    let yoloCapture     = null; // owns source frames, inference slot, and session cancellations
+    let yoloSourceFrame = null; // dimensions of the last accepted immutable frame
+    let yoloTracks      = [];
+    let yoloTracker     = null;
+    let yoloSelectedId  = null;
+    let yoloDecodeTimer = null;  // rAF id
+    let yoloResumeLoop  = null;  // set by launchYoloScanner; called by Rescan to restart rAF
+    const scannerGeneration = new CaptureCore.ScannerGeneration();
+    const quaggaStartupGate = new CaptureCore.SingletonStartupGate();
+
+    function ownsScannerGeneration(ownership, cameraId = ownership?.cameraId ?? null) {
+      return scannerGeneration.owns(ownership, cameraId);
+    }
+
+    // Offscreen canvas used to extract pixel data for the worker
+    const offscreen = new OffscreenCanvas(1, 1);
+
+    function stopYoloScanner() {
+      yoloRunning = yoloLoopActive = false;
+      yoloReady = false;
+      yoloCapture?.stop();
+      yoloCapture = null;
+      yoloSourceFrame = null;
+      yoloTracks = [];
+      yoloTracker = null;
+      yoloSelectedId = null;
+      renderCandidateCards();
+      hideScanConfirm();
+      if (yoloDecodeTimer) { cancelAnimationFrame(yoloDecodeTimer); yoloDecodeTimer = null; }
+      if (yoloWorker)  { yoloWorker.terminate(); yoloWorker = null; }
+      if (yoloStream)  { yoloStream.getTracks().forEach(t => t.stop()); yoloStream = null; }
+      yoloVideo = null;
+      const canvas = document.getElementById('detect-canvas');
+      canvas.classList.remove('active');
+      document.getElementById('scan-reticle-overlay').style.display = '';
+    }
+
+    async function launchYoloScanner(cameraId, ownership) {
+      // 1 — acquire video stream
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          ...(cameraId ? { deviceId: { exact: cameraId } } : { facingMode: { ideal: 'environment' } }),
+          width:  { ideal: 1920 },
+          height: { ideal: 1080 },
+          focusMode: 'continuous',
+        },
+      });
+      if (!ownsScannerGeneration(ownership, cameraId)) {
+        stream.getTracks().forEach(t => t.stop());
+        return false;
+      }
+      yoloStream = stream;
+
+      // 2 — inject raw <video> into #reader
+      const reader = document.getElementById('reader');
+      reader.innerHTML = '';
+      const video = document.createElement('video');
+      video.srcObject   = stream;
+      video.playsInline = true;
+      video.muted       = true;
+      video.autoplay    = true;
+      video.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+      reader.appendChild(video);
+      await video.play();
+      if (!ownsScannerGeneration(ownership, cameraId)) {
+        stream.getTracks().forEach(t => t.stop());
+        if (video.parentNode) video.remove();
+        return false;
+      }
+      yoloVideo = video;
+
+      // 3 — show canvas overlay, hide static reticle
+      const canvas = document.getElementById('detect-canvas');
+      canvas.classList.add('active');
+      document.getElementById('scan-reticle-overlay').style.display = 'none';
+      document.getElementById('torch-btn-inner').style.display = 'flex';
+
+      yoloRunning = true;
+      yoloSessionId++;
+      const capture = new CaptureCore.CaptureSession(yoloSessionId);
+      yoloCapture = capture;
+      yoloSourceFrame = null;
+      yoloTracks = [];
+      yoloSelectedId = null;
+      yoloFrameCount = 0;
+      lastDecode = 0;
+      yoloTracker = new CaptureCore.DetectionTracker({ minObservations: 3, minStableObservations: 3, stabilityIouThreshold: 0.60, maxMissedFrames: 4 });
+
+      // 4 — set up worker
+      yoloWorker = new Worker(window.atlassoUrl('/scanning-worker.js'));
+      yoloWorker.onmessage = (event) => handleWorkerMessage(event, capture, ownership);
+      yoloWorker.onerror   = (e) => {
+        if (!ownsScannerGeneration(ownership, cameraId) || capture !== yoloCapture || !capture.active) return;
+        console.warn('[YOLO] Worker error:', e.message);
+        // Fatal: tear down YOLO and fall back
+        if (yoloRunning) {
+          yoloRunning = false;
+          stopYoloScanner();
+          setScannerBadge('Trying another scanner…', false);
+          launchCamera_fallback(cameraId, ownership);
+        }
+      };
+      yoloWorker.postMessage({ type: 'init' });
+
+      setScannerBadge('Preparing camera…', false);
+
+      // 5 — start detection loop (sends frames to worker at ~5 fps)
+      yoloLoopActive = true;
+      let lastSend = 0;
+      const FRAME_INTERVAL = 200; // ms → 5 fps
+
+      function yoloLoop(ts) {
+        if (!yoloRunning || !yoloLoopActive) return;
+
+        if (ts - lastSend >= FRAME_INTERVAL && yoloReady && video.readyState >= 2) {
+          sendFrame(video);
+          lastSend = ts;
+        }
+
+        // Redraw canvas on every animation frame for smooth box updates
+        drawBoxes(canvas, video);
+        yoloDecodeTimer = requestAnimationFrame(yoloLoop);
+      }
+      yoloDecodeTimer = requestAnimationFrame(yoloLoop);
+      yoloResumeLoop = () => {
+        // The render loop remains alive while confirmation pauses the video.
+        // Only schedule a new RAF after a deliberate stop, never on every rescan.
+        if (!yoloLoopActive) {
+          yoloLoopActive = true;
+          yoloDecodeTimer = requestAnimationFrame(yoloLoop);
+        }
+      };
+
+      // 6 — no-barcode timeout (5 s): show a visible message if model is ready
+      //     but no barcodes have appeared yet (acceptance criterion).
+      const guidanceTimer = setTimeout(() => {
+        if (yoloCapture === capture && capture.active && yoloRunning && yoloTracks.length === 0 && yoloReady) {
+          setScannerBadge('No barcode target yet — hold the code steady or use manual entry', true);
+          if (typeof toast === 'function') {
+            toast('No barcode detected — try moving closer or use the text field below', 'info');
+          }
+        }
+      }, 5000);
+      capture.registerCancellation(() => clearTimeout(guidanceTimer));
+      return true;
+    }
+
+    function sendFrame(video) {
+      const capture = yoloCapture;
+      if (!capture || !capture.active || capture.inFlightFrameId !== null) return;
+      // Capture contract: the source is the video's intrinsic frame at capture
+      // time. That width/height travels with the retained pixels and is the only
+      // coordinate space used for worker boxes, drawing, hit tests and crops.
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      if (!vw || !vh) return;
+
+      offscreen.width  = vw;
+      offscreen.height = vh;
+      const ctx = offscreen.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(video, 0, 0, vw, vh);
+      const imgData = ctx.getImageData(0, 0, vw, vh);
+      // Retain a private copy of the exact source frame. The transferable buffer
+      // below becomes detached, and the live video can advance before inference.
+      const snapshot = new ImageData(new Uint8ClampedArray(imgData.data), vw, vh);
+      const frame = capture.beginFrame(snapshot, vw, vh);
+      if (!frame) return;
+      // Transfer the worker copy to avoid an additional postMessage clone.
+      yoloWorker.postMessage(
+        { type: 'detect', sessionId: frame.sessionId, frameId: frame.frameId, pixels: imgData.data, width: frame.source.width, height: frame.source.height },
+        [imgData.data.buffer]
+      );
+    }
+
+    let lastYoloStatusText = ''; // remember last status so fallback badge is diagnostic
+
+    function handleWorkerMessage(e, capture = yoloCapture, ownership = scannerGeneration.token) {
+      const msg = e.data;
+
+      // Worker callbacks are owned by the CaptureSession that installed them.
+      if (!ownsScannerGeneration(ownership) || !capture || capture !== yoloCapture || !capture.active) return;
+
+      if (msg.type === 'status') {
+        lastYoloStatusText = msg.text;
+        yoloLog(msg.text, 'info');
+        setScannerBadge(yoloReady ? 'Scanning for a barcode…' : 'Preparing camera…', yoloReady);
+        return;
+      }
+
+      if (msg.type === 'ready') {
+        yoloReady = true;
+        setScannerBadge('Scanning for a barcode…', true);
+        return;
+      }
+
+      if (msg.type === 'no-model') {
+        // Worker couldn't load model — fall through to existing scanner chain.
+        // Preserve the last status text so the badge shows why it failed (e.g.
+        // "ORT init failed: SharedArrayBuffer not defined") instead of a generic
+        // "unavailable" message that gives no debugging information.
+        if (yoloRunning) {
+          yoloRunning = false;
+          const camId    = ownership.cameraId;
+          const reason   = lastYoloStatusText || 'model unavailable';
+          stopYoloScanner();
+          yoloLog(`primary detector unavailable: ${reason}`, 'warn');
+          setScannerBadge('Trying another scanner…', false);
+          launchCamera_fallback(camId, ownership);
+        }
+        return;
+      }
+
+      if (msg.type === 'boxes') {
+        // A worker result is useful only when it belongs to this camera session,
+        // is newer than our last accepted result, and still has its source frame.
+        const frame = capture.acceptResult(msg);
+        if (!frame) return;
+        const snapshot = frame.snapshot;
+        yoloSourceFrame = frame.source;
+        const detections = (msg.boxes || []).map((box) => ({
+          confidence: box.conf,
+          box: { x: box.x1, y: box.y1, width: box.x2 - box.x1, height: box.y2 - box.y1 },
+        }));
+        const tracked = yoloTracker.update({ frameId: msg.frameId, detections });
+        if (tracked.stale) return;
+        yoloTracks = tracked.tracks;
+        yoloFrameCount++;
+        // Automatic focus is intentionally short-lived. Only an explicit user pin
+        // survives outside the live frame; otherwise a new visible candidate may
+        // become the active decode target after the old one is missed.
+        const currentSelection = yoloTracks.find((track) => track.id === yoloSelectedId);
+        if (currentSelection && !currentSelection.pinned && currentSelection.missedFrames > 0) {
+          yoloSelectedId = null;
+          yoloTracker.select(null);
+          yoloTracks = yoloTracker.getTracks();
+        }
+        if (yoloTracks.length > 0) {
+          const liveTracks = yoloTracks.filter((track) => track.missedFrames === 0);
+          if (!yoloTracks.some((track) => track.id === yoloSelectedId)) {
+            yoloSelectedId = selectBestTrackId(liveTracks, frame.source, document.getElementById('detect-canvas'));
+            if (yoloSelectedId !== null) {
+              scannerResultState = 'candidate';
+              yoloTracker.select(yoloSelectedId);
+            }
+            yoloTracks = yoloTracker.getTracks();
+          }
+          renderCandidateCards();
+          const selected = yoloTracks.find((track) => track.id === yoloSelectedId);
+          const eligibility = CaptureCore.candidateEligibility(selected);
+          if (!pendingScan && eligibility.decode) {
+            setScannerBadge('Barcode target found — hold steady while it reads', true);
+            tryDecodeCrop(selected, snapshot, msg.sessionId, msg.frameId);
+          } else if (!pendingScan && eligibility.render) {
+            setScannerBadge('Barcode target found — hold steady', true);
+          }
+        } else if (yoloFrameCount % 30 === 0 && !pendingScan) {
+          setScannerBadge('Scanning for a barcode…', true);
+        }
+        return;
+      }
+
+      if (msg.type === 'detect-error') {
+        if (!capture.rejectResult(msg)) return;
+        // Non-fatal — log and continue
+        yoloLog('detect-error: ' + msg.text, 'err');
+      }
+    }
+
+    /**
+     * Select the best box using a combined score:
+     *   60% normalised area  (prefer the barcode that fills most of the frame)
+     *   40% centre proximity (prefer the barcode closest to the reticle centre)
+     *
+     * Pure largest-area fails on shelves where a distant label can be large but
+     * a closer label nearer the crosshair is the one the user is aiming at.
+     */
+    function selectBestTrackId(tracks, source, canvas) {
+      if (!tracks.length) return null;
+      const centre = CaptureCore.viewportPointToSource({ x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 }, source, canvas.clientWidth || 1, canvas.clientHeight || 1);
+      const cx = centre.x;
+      const cy = centre.y;
+      const maxDist = Math.hypot(cx, cy); // diagonal to corner — normalisation ref
+
+      let maxArea = 0;
+      for (const track of tracks) {
+        const a = track.box.width * track.box.height;
+        if (a > maxArea) maxArea = a;
+      }
+
+      let best = tracks[0].id;
+      let bestScore = -1;
+      for (const track of tracks) {
+        const area = track.box.width * track.box.height;
+        const bcx  = track.box.x + track.box.width / 2;
+        const bcy  = track.box.y + track.box.height / 2;
+        const dist = Math.hypot(bcx - cx, bcy - cy);
+
+        const areaNorm   = maxArea   > 0 ? area / maxArea         : 0;
+        const centerNorm = maxDist   > 0 ? 1 - dist / maxDist     : 1;
+        const score      = areaNorm * 0.6 + centerNorm * 0.4;
+
+        if (score > bestScore) { bestScore = score; best = track.id; }
+      }
+      return best;
+    }
+
+    // ── Canvas overlay rendering ──────────────────────────────────────────────
+
+    function drawBoxes(canvas, _video) {
+      const dpr = window.devicePixelRatio || 1;
+      const cw = canvas.clientWidth;
+      const ch = canvas.clientHeight;
+      if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!yoloTracks.length || !yoloSourceFrame) return;
+      ctx.lineWidth = 2 * dpr;
+      yoloTracks.forEach((track) => {
+        if (!CaptureCore.candidateEligibility(track).render) return;
+        const viewportBox = CaptureCore.sourceBoxToViewport(track.box, yoloSourceFrame, cw, ch);
+        const x = viewportBox.x * dpr;
+        const y = viewportBox.y * dpr;
+        const bw = viewportBox.width * dpr;
+        const bh = viewportBox.height * dpr;
+        const isSelected = track.id === yoloSelectedId;
+        const color = track.pinned ? '#f59e0b' : isSelected ? '#a855f7' : 'rgba(255,255,255,0.7)';
+        ctx.strokeStyle = color;
+        ctx.strokeRect(x, y, bw, bh);
+        if (isSelected) { ctx.fillStyle = 'rgba(168,85,247,0.1)'; ctx.fillRect(x, y, bw, bh); }
+      });
+    }
+
+    // Hit-test in source pixels using the same cover transform as the overlay.
+    document.getElementById('detect-canvas').addEventListener('pointerdown', (e) => {
+      if (!yoloTracks.length || !yoloTracker) return;
+      const canvas = document.getElementById('detect-canvas');
+      if (!yoloSourceFrame) return;
+      const tap = CaptureCore.viewportPointToSource({ x: e.offsetX, y: e.offsetY }, yoloSourceFrame, canvas.clientWidth, canvas.clientHeight);
+      let bestId = null;
+      let bestDist = Infinity;
+      for (const track of yoloTracks) {
+        const d = Math.hypot(tap.x - (track.box.x + track.box.width / 2), tap.y - (track.box.y + track.box.height / 2));
+        if (d < bestDist) { bestDist = d; bestId = track.id; }
+      }
+      if (bestId !== null) {
+        yoloSelectedId = bestId;
+        yoloTracker.pin(bestId);
+        yoloTracks = yoloTracker.getTracks();
+        renderCandidateCards();
+      }
+    });
+
+    function renderCandidateCards() {
+      // The canvas remains tappable as an explicit target override, but normal UI
+      // stays calm rather than exposing track IDs and detector telemetry.
+      const el = document.getElementById('yolo-candidates');
+      if (el) el.replaceChildren();
+    }
+
+    // ── Crop + decode ─────────────────────────────────────────────────────────
+
+    const decodeCanvas = document.createElement('canvas'); // reusable offscreen decode surface
+    const sourceFrameCanvas = document.createElement('canvas'); // immutable worker-source frame renderer
+    let   lastDecode   = 0;
+    const DECODE_COOLDOWN = 500; // ms — don't spam the decode API
+
+    // Cached BarcodeDetector instance — getSupportedFormats() is async so we lazily init once
+    let _barcodeDetector = null;
+    async function getBarcodeDetector() {
+      if (_barcodeDetector) return _barcodeDetector;
+      if (!('BarcodeDetector' in window)) return null;
+      try {
+        const allFormats = ['ean_13','ean_8','upc_a','upc_e','code_128','code_39',
+                            'itf','qr_code','data_matrix','pdf417','aztec','codabar','code_93'];
+        const supported  = await BarcodeDetector.getSupportedFormats();
+        const formats    = supported.length > 0
+          ? allFormats.filter(f => supported.includes(f))
+          : allFormats; // if getSupportedFormats returns empty, try all
+        if (formats.length === 0) return null;
+        _barcodeDetector = new BarcodeDetector({ formats });
+        yoloLog('BarcodeDetector ready: ' + formats.join(','), 'info');
+        return _barcodeDetector;
+      } catch (err) {
+        yoloLog('BarcodeDetector init failed: ' + err.message, 'err');
+        return null;
+      }
+    }
+
+    // ── Accepted barcode state ────────────────────────────────────────────────
+    // All automatic engines converge here after the checksum-aware gate.
+    let pendingScan = null;
+
+    function showScanConfirm(value, _conf, format) {
+      pendingScan = { value, format: format || '' };
+      yoloLoopActive = false;
+      onScanSuccess(value, format);
+    }
+
+    function hideScanConfirm() { pendingScan = null; }
+
+    function rescan() {
+      lookupGeneration++;
+      lookupController?.abort();
+      lookupController = null;
+      hideScanConfirm();
+      scanning = true;
+      scannerResultState = 'scanning';
+      document.getElementById('result-area').replaceChildren();
+      const sheet = document.getElementById('scan-result-sheet');
+      sheet.style.display = 'none';
+      launchCamera(activeCameraId).catch(() => showError('Could not restart the camera. Use manual entry below.'));
+    }
+
+    document.getElementById('scan-result-sheet').addEventListener('click', (event) => {
+      if (event.target.closest('[data-rescan]')) rescan();
+    });
+
+    function isCurrentYoloDecode(track, sessionId, frameId) {
+      return yoloRunning && yoloCapture?.isCurrent(sessionId, frameId) && yoloSelectedId === track.id;
+    }
+
+    async function tryDecodeCrop(track, snapshot, sessionId, frameId) {
+      // Only called when scanning is true and pendingScan is null (gated at call site)
+      if (!scanning) return;
+      if (!snapshot || sessionId !== yoloSessionId) return;
+      const now = Date.now();
+      if (now - lastDecode < DECODE_COOLDOWN) return;
+      lastDecode = now;
+
+      const vw = snapshot.width;
+      const vh = snapshot.height;
+      const box = track.box;
+      const confPct = Math.round(track.confidence * 100);
+
+      // ── Strategy 1: BarcodeDetector on full video frame ──────────────────
+      const det = await getBarcodeDetector();
+      if (det) {
+        try {
+          const bmp     = await createImageBitmap(snapshot);
+          const results = await det.detect(bmp);
+          bmp.close();
+          // A full-frame native result is only evidence for the selected target
+          // when its geometry materially overlaps that target; nearby shelf labels
+          // must not be attributed to the selected crop.
+          if (results.length) {
+            const matching = results.filter((result) => result.boundingBox && CaptureCore.iou(box, result.boundingBox) >= 0.20);
+            if (matching.length) {
+              const best = matching.sort((a, b) => CaptureCore.iou(box, b.boundingBox) - CaptureCore.iou(box, a.boundingBox))[0];
+              yoloLog('BD decoded selected target: ' + best.rawValue + ' (' + best.format + ')', 'ok');
+              if (isCurrentYoloDecode(track, sessionId, frameId)) handleDecodeResult(best.rawValue, track.confidence, best.format);
+              return;
+            }
+          }
+        } catch (err) {
+          yoloLog('BD full-frame failed: ' + err.message, 'err');
+        }
+      } else {
+        yoloLog('BarcodeDetector n/a — using crop decode', 'info');
+      }
+
+      // ── Strategy 2: crop + upscale → ZXing / Quagga2 ────────────────────
+      setScannerBadge('Barcode target found — hold steady while it reads', true);
+      const crop = CaptureCore.paddedCrop(box, vw, vh, 0.20);
+      const { x: cropX, y: cropY, width: cropW, height: cropH } = crop;
+
+      if (cropW < 10 || cropH < 10) { yoloLog('crop too small: ' + Math.round(cropW) + 'x' + Math.round(cropH), 'warn'); return; }
+
+      const scale  = Math.max(1, 600 / cropW);
+      const dstW   = Math.round(cropW * scale);
+      const dstH   = Math.round(cropH * scale);
+      yoloLog(`crop ${Math.round(cropW)}×${Math.round(cropH)}px → ${dstW}×${dstH}px conf=${confPct}%`, 'info');
+      decodeCanvas.width  = dstW;
+      decodeCanvas.height = dstH;
+
+      let decoded;
+      try {
+        const ctx = decodeCanvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas 2D context unavailable');
+        sourceFrameCanvas.width = vw;
+        sourceFrameCanvas.height = vh;
+        sourceFrameCanvas.getContext('2d').putImageData(snapshot, 0, 0);
+        ctx.drawImage(sourceFrameCanvas, cropX, cropY, cropW, cropH, 0, 0, dstW, dstH);
+        decoded = await decodeBarcodeFromCanvas(decodeCanvas);
+      } catch (err) {
+        decoded = makeDecodeResult('decode_error', {
+          error: decodeError('CANVAS_UNAVAILABLE', err, false),
+          attempts: [{ decoder: null, variant: 'crop', outcome: 'error', errorCode: 'CANVAS_UNAVAILABLE' }],
+        });
+      }
+      if (decoded.status === 'decoded') {
+        yoloLog(`decoded via ${decoded.decoder} (${decoded.confidence}, ${decoded.attempts.length} attempt(s)): ${decoded.text}`, 'ok');
+        if (isCurrentYoloDecode(track, sessionId, frameId)) handleDecodeResult(decoded.text, track.confidence, decoded.format, decoded);
+      } else {
+        const level = decoded.status === 'decode_error' ? 'err' : 'warn';
+        yoloLog(`barcode ${decoded.status} after ${decoded.attempts.length} attempt(s) conf=${confPct}%${decoded.error ? ' [' + decoded.error.code + ']' : ''}`, level);
+      }
+    }
+
+    // Called when any decode path produces a result.
+    // Shows the confirm banner, or upgrades it if a different/better barcode is found.
+    function handleDecodeResult(value, conf, format, decodeResult = null) {
+      if (!yoloRunning) return;
+      if (!value) return;
+
+      // Detection/crop decoders need short corroboration. This applies before
+      // the existing explicit confirm banner, never as a second gate afterward.
+      const accepted = barcodeGate.read(value, Date.now(), format);
+      if (!accepted) {
+        setScannerBadge('Checking the barcode…', true);
+        return;
+      }
+      value = accepted;
+
+      setScannerBadge('Barcode read', true);
+
+      // If confirm bar is already showing the same value, just update confidence
+      if (pendingScan) {
+        if (pendingScan.value === value) {
+          // Same barcode — update conf if higher
+          if (conf > pendingScan.conf) {
+            pendingScan.conf = conf;
+            if (format) pendingScan.format = format;
+            if (decodeResult) pendingScan.decodeResult = decodeResult;
+          }
+          return; // Don't re-flash the banner
+        }
+        // Different barcode with higher confidence — replace pending
+        if (conf <= pendingScan.conf) return;
+      }
+
+      showScanConfirm(value, conf, format, decodeResult);
+    }
+
+    const BARCODE_RETRY_VARIANTS = ['original', 'grayscale', 'threshold'];
+    const BARCODE_MAX_VARIANTS = BARCODE_RETRY_VARIANTS.length;
+
+    function makeDecodeResult(status, values = {}) {
+      const attempts = values.attempts || [];
+      return {
+        status,
+        text: values.text || null,
+        format: values.format || null,
+        decoder: values.decoder || null,
+        confidence: values.confidence || (status === 'decoded' ? 'low' : 'none'),
+        attempts,
+        retried: attempts.some((attempt) => attempt.variant !== 'original'),
+        error: values.error || null,
+      };
+    }
+
+    // Do not surface exception text: browser/decoder errors can contain data URLs.
+    function decodeError(code, err, recoverable) {
+      return { code, message: code.replace(/_/g, ' ').toLowerCase(), recoverable: Boolean(recoverable) };
+    }
+
+    function isExpectedNoDecode(err) {
+      const name = String(err?.name || '');
+      const message = String(err?.message || err || '');
+      return /NotFound|not found|no code|no barcode/i.test(`${name} ${message}`);
+    }
+
+    function normalizeDecodeFormat(format) {
+      // ZXing exposes BarcodeFormat as a numeric enum in the browser build; use
+      // its reverse mapping so UI/result consumers receive `EAN_13`, not `7`.
+      const enumName = typeof format === 'number' && typeof ZXing !== 'undefined'
+        ? ZXing.BarcodeFormat?.[format]
+        : format;
+      return String(enumName || '').trim().replace(/[\s-]+/g, '_').toUpperCase() || null;
+    }
+
+    function decodeConfidence(variant, decoder) {
+      if (variant === 'original' && decoder === 'zxing') return 'high';
+      if (variant === 'threshold' && decoder !== 'zxing') return 'low';
+      return 'medium';
+    }
+
+    function makeDecodeVariant(canvas, variant) {
+      if (variant === 'original') return canvas;
+      const output = document.createElement('canvas');
+      output.width = canvas.width;
+      output.height = canvas.height;
+      const source = canvas.getContext('2d');
+      const target = output.getContext('2d');
+      if (!source || !target) throw new Error('Canvas 2D context unavailable');
+      const image = source.getImageData(0, 0, canvas.width, canvas.height);
+      const pixels = image.data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const gray = Math.round(pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114);
+        const value = variant === 'threshold' ? (gray >= 128 ? 255 : 0) : Math.max(0, Math.min(255, (gray - 128) * 1.5 + 128));
+        pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+      }
+      target.putImageData(image, 0, 0);
+      return output;
+    }
+
+    async function decodeBarcodeFromCanvas(canvas) {
+      const attempts = [];
+      let sawOperationalError = false;
+      let lastError = null;
+      if (!canvas || typeof canvas.toDataURL !== 'function') {
+        return makeDecodeResult('decode_error', { attempts, error: decodeError('CANVAS_UNAVAILABLE', null, false) });
+      }
+
+      for (const variantName of BARCODE_RETRY_VARIANTS.slice(0, BARCODE_MAX_VARIANTS)) {
+        let variant;
+        try {
+          variant = makeDecodeVariant(canvas, variantName);
+        } catch (err) {
+          attempts.push({ decoder: null, variant: variantName, outcome: 'error', errorCode: 'CANVAS_UNAVAILABLE' });
+          sawOperationalError = true;
+          if (!lastError) lastError = decodeError('CANVAS_UNAVAILABLE', err, false);
+          continue;
+        }
+
+        // Each decoder is attempted at most once per configured variant.
+        if (typeof ZXing !== 'undefined' && ZXing.BrowserMultiFormatReader) {
+          let reader;
+          try {
+            const hints = new Map();
+            if (ZXing.DecodeHintType) hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+            reader = new ZXing.BrowserMultiFormatReader(hints);
+            const result = await reader.decodeFromImageUrl(variant.toDataURL('image/png'));
+            const text = result?.getText?.();
+            if (!text) throw new Error('ZXing: not found');
+            attempts.push({ decoder: 'zxing', variant: variantName, outcome: 'decoded' });
+            return makeDecodeResult('decoded', { text, format: normalizeDecodeFormat(result?.getBarcodeFormat?.()), decoder: 'zxing', confidence: decodeConfidence(variantName, 'zxing'), attempts });
+          } catch (err) {
+            const noDecode = isExpectedNoDecode(err);
+            attempts.push({ decoder: 'zxing', variant: variantName, outcome: noDecode ? 'no_decode' : 'error', ...(noDecode ? {} : { errorCode: 'DECODER_ERROR' }) });
+            if (!noDecode) { sawOperationalError = true; lastError = decodeError('DECODER_ERROR', err, true); }
+          } finally {
+            try { reader?.reset?.(); } catch (_) {}
+          }
+        } else if (variantName === 'original') {
+          attempts.push({ decoder: 'zxing', variant: variantName, outcome: 'error', errorCode: 'DECODER_UNAVAILABLE' });
+          sawOperationalError = true;
+          lastError = decodeError('DECODER_UNAVAILABLE', null, true);
+        }
+
+        if (typeof Quagga !== 'undefined' && typeof Quagga.decodeSingle === 'function') {
+          try {
+            const result = await new Promise((resolve, reject) => Quagga.decodeSingle({
+              decoder: { readers: ['ean_reader','code_128_reader','ean_8_reader','upc_reader','upc_e_reader','code_39_reader','i2of5_reader'], multiple: false },
+              locate: true, src: variant.toDataURL('image/png'),
+            }, (value) => value?.codeResult?.code ? resolve(value) : reject(new Error('Quagga: not found'))));
+            attempts.push({ decoder: 'quagga2', variant: variantName, outcome: 'decoded' });
+            return makeDecodeResult('decoded', { text: result.codeResult.code, format: normalizeDecodeFormat(result.codeResult.format), decoder: 'quagga2', confidence: decodeConfidence(variantName, 'quagga2'), attempts });
+          } catch (err) {
+            const noDecode = isExpectedNoDecode(err);
+            attempts.push({ decoder: 'quagga2', variant: variantName, outcome: noDecode ? 'no_decode' : 'error', ...(noDecode ? {} : { errorCode: 'DECODER_ERROR' }) });
+            if (!noDecode) { sawOperationalError = true; lastError = decodeError('DECODER_ERROR', err, true); }
+          }
+        } else if (variantName === 'original') {
+          attempts.push({ decoder: 'quagga2', variant: variantName, outcome: 'error', errorCode: 'DECODER_UNAVAILABLE' });
+        }
+
+        if (typeof Html5Qrcode !== 'undefined') {
+          try {
+            const result = await new Promise((resolve, reject) => variant.toBlob(async (blob) => {
+              if (!blob) return reject(new Error('toBlob failed'));
+              try { resolve(await Html5Qrcode.scanFileV2(new File([blob], 'crop.jpg', { type: 'image/jpeg' }), false)); } catch (err) { reject(err); }
+            }, 'image/jpeg', 0.9));
+            if (!result?.decodedText) throw new Error('html5-qrcode: not found');
+            attempts.push({ decoder: 'html5-qrcode', variant: variantName, outcome: 'decoded' });
+            return makeDecodeResult('decoded', { text: result.decodedText, format: normalizeDecodeFormat(result.result?.format?.formatName || result.format), decoder: 'html5-qrcode', confidence: decodeConfidence(variantName, 'html5-qrcode'), attempts });
+          } catch (err) {
+            const noDecode = isExpectedNoDecode(err);
+            attempts.push({ decoder: 'html5-qrcode', variant: variantName, outcome: noDecode ? 'no_decode' : 'error', ...(noDecode ? {} : { errorCode: 'DECODER_ERROR' }) });
+            if (!noDecode) { sawOperationalError = true; lastError = decodeError('DECODER_ERROR', err, true); }
+          }
+        } else if (variantName === 'original') {
+          attempts.push({ decoder: 'html5-qrcode', variant: variantName, outcome: 'error', errorCode: 'DECODER_UNAVAILABLE' });
+        }
+      }
+      return makeDecodeResult(sawOperationalError && !attempts.some((attempt) => attempt.outcome === 'no_decode') ? 'decode_error' : 'no_decode', {
+        attempts, error: sawOperationalError ? lastError : null,
+      });
+    }
+
+    // Wrapper: fall back to existing scanner chain when YOLO is unavailable
+    async function launchCamera_fallback(cameraId, ownership) {
+      if (!ownsScannerGeneration(ownership, cameraId)) return;
+      const nativeAttempt = { stream: null };
+      try {
+        await launchNativeDetector(cameraId, ownership, nativeAttempt);
+      } catch {
+        if (nativeAttempt.stream) stopNativeScanner(nativeAttempt.stream);
+      }
+      if (!ownsScannerGeneration(ownership, cameraId) || nativeDetecting) return;
+      await launchQuaggaScanner(cameraId, ownership).catch(async () => {
+        if (!ownsScannerGeneration(ownership, cameraId)) return;
+        stopQuaggaScanner();
+        await launchZxingFallback(cameraId, ownership);
+      });
+    }
+
+    // ─── Scanner ─────────────────────────────────────────────────────────────
+    let cameras = [];
+    let activeCameraId = null;
+
+    // Native BarcodeDetector path (Chrome/Edge desktop — GPU-accelerated, best for 1D)
+    let nativeStream    = null;
+    let nativeDetecting = false;
+    let nativeScanSession = 0; // incremented on every stop; lets in-flight promises self-cancel
+    let nativeDetectTimer = null;
+
+    function stopNativeScanner(ownedStream = null) {
+      const streamToStop = ownedStream || nativeStream;
+      if (ownedStream && nativeStream !== ownedStream) {
+        ownedStream.getTracks().forEach(t => t.stop());
+        return;
+      }
+      nativeDetecting = false;
+      nativeScanSession++;       // invalidates any in-flight detectLoop closure
+      if (nativeDetectTimer !== null) { clearTimeout(nativeDetectTimer); nativeDetectTimer = null; }
+      if (streamToStop) {
+        streamToStop.getTracks().forEach(t => t.stop());
+      }
+      if (nativeStream === streamToStop) {
+        nativeStream = null;
+      }
+    }
+
+    // Quagga2 path (1D barcode fallback — far better than ZXing for webcam conditions)
+    let quaggaRunning = false;
+
+    function stopQuaggaScanner() {
+      quaggaStartupGate.invalidate();
+      if (quaggaRunning) {
+        if (_quaggaProcessedHandler) { try { Quagga.offProcessed(_quaggaProcessedHandler); } catch {} _quaggaProcessedHandler = null; }
+        if (_quaggaDetectedHandler)  { try { Quagga.offDetected(_quaggaDetectedHandler);  } catch {} _quaggaDetectedHandler  = null; }
+        try { Quagga.stop(); } catch {}
+        quaggaRunning = false;
+      }
+    }
+
+    // Named Quagga2 handlers — stored so we can properly remove them on re-launch
+    let _quaggaProcessedHandler = null;
+    let _quaggaDetectedHandler  = null;
+    let _quaggaFrames = 0;
+
+    async function launchQuaggaScanner(cameraId, ownership) {
+      if (!ownsScannerGeneration(ownership, cameraId)) return false;
+      const attempt = quaggaStartupGate.begin(ownership);
+      const reader = document.getElementById('reader');
+      reader.innerHTML = '';
+
+      // Remove handlers from any previous session before re-registering
+      if (_quaggaProcessedHandler) { try { Quagga.offProcessed(_quaggaProcessedHandler); } catch {} _quaggaProcessedHandler = null; }
+      if (_quaggaDetectedHandler)  { try { Quagga.offDetected(_quaggaDetectedHandler);  } catch {} _quaggaDetectedHandler  = null; }
+      _quaggaFrames = 0;
+
+      // Try single-threaded first (avoids blob-Worker issues on Firefox / strict environments)
+      // then fall back to multi-worker if that also fails.
+      const quaggaConfig = {
+        inputStream: {
+          name: 'Live',
+          type: 'LiveStream',
+          target: reader,
+          constraints: {
+            ...(cameraId ? { deviceId: { exact: cameraId } } : { facingMode: { ideal: 'environment' } }),
+            width:  { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        },
+        locator: {
+          patchSize: 'medium',
+          halfSample: true,
+        },
+        numOfWorkers: 0, // single-threaded — avoids blob-URL worker failures
+        decoder: {
+          readers: [
+            'ean_reader',       // EAN-13 — most retail products
+            'ean_8_reader',     // EAN-8 compact retail
+            'upc_reader',       // UPC-A
+            'code_128_reader',  // internal labels, logistics
+            'code_39_reader',   // older internal labels
+          ],
+          multiple: false,
+        },
+        locate: true,
+      };
+
+      const started = await quaggaStartupGate.run(attempt, {
+        isOwner: (owner) => ownsScannerGeneration(owner, cameraId),
+        initialize: () => new Promise((resolve, reject) => {
+          Quagga.init(quaggaConfig, (err) => {
+            if (!err) return resolve();
+            const msg = err?.message || (typeof err === 'string' ? err : JSON.stringify(err));
+            reject(new Error(msg));
+          });
+        }),
+        cleanup: async () => { try { await Quagga.stop(); } catch {} quaggaRunning = false; },
+        start: () => {
+          Quagga.start();
+          quaggaRunning = true;
+        },
+      });
+      if (!started) return false;
+
+      _quaggaProcessedHandler = () => {
+        if (!ownsScannerGeneration(ownership, cameraId)) return;
+        _quaggaFrames++;
+        if (_quaggaFrames % 30 === 0) {
+          setScannerBadge('Scanning for a barcode…', true);
+        }
+      };
+
+      // Voting confirmation: collect all passing reads in a rolling window, accept the
+      // plurality winner once we have enough total reads. This handles the case where
+      // Quagga2 misreads 1-2 digits per frame (producing many similar but wrong codes)
+      // — the correct code accumulates more votes than any individual wrong code.
+      //
+      // Mobile (iOS Safari — autofocus rear camera) converges much faster than a desktop
+      // webcam, so we use tighter thresholds to avoid waiting unnecessarily.
+      const isMobileCam = navigator.maxTouchPoints > 1;
+      const QUAGGA_ERR_THRESHOLD  = 0.15;                 // median segment error cutoff
+      const QUAGGA_VOTE_WINDOW_MS = isMobileCam ? 3000 : 5000;
+      const QUAGGA_VOTE_MIN_READS = isMobileCam ? 3 : 6;  // mobile: 3 clean reads; desktop: 6
+      const QUAGGA_VOTE_MIN_WINS  = isMobileCam ? 2 : 3;  // mobile: 2 wins; desktop: 3
+      const _voteBuffer = [];              // { code, ts }
+
+      _quaggaDetectedHandler = (result) => {
+        if (!ownsScannerGeneration(ownership, cameraId)) return;
+        const code   = result?.codeResult?.code;
+        const format = result?.codeResult?.format ?? 'unknown';
+        if (!code || code.length < 4) return;
+
+        // Median segment error
+        const segments = result.codeResult?.decodedCodes ?? [];
+        const errors   = segments.map(s => s.error).filter(e => typeof e === 'number' && isFinite(e));
+        let median = 0;
+        if (errors.length > 0) {
+          errors.sort((a, b) => a - b);
+          const mid = Math.floor(errors.length / 2);
+          median = errors.length % 2 === 0
+            ? (errors[mid - 1] + errors[mid]) / 2
+            : errors[mid];
+        }
+        if (median > QUAGGA_ERR_THRESHOLD) return; // too noisy
+
+        // Add to rolling vote buffer, trim stale entries
+        const now = Date.now();
+        _voteBuffer.push({ code, ts: now, format });
+        while (_voteBuffer.length > 0 && now - _voteBuffer[0].ts > QUAGGA_VOTE_WINDOW_MS) {
+          _voteBuffer.shift();
+        }
+
+        // Tally votes
+        const counts = {};
+        for (const r of _voteBuffer) counts[r.code] = (counts[r.code] || 0) + 1;
+        const sorted   = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        const [winner, winnerVotes] = sorted[0];
+        const total = _voteBuffer.length;
+
+        if (total >= QUAGGA_VOTE_MIN_READS && winnerVotes >= QUAGGA_VOTE_MIN_WINS) {
+          const winnerFormat = _voteBuffer.find(r => r.code === winner)?.format || '';
+          _voteBuffer.length = 0;
+          setScannerBadge('Checking the barcode…', true);
+          acceptDecoderRead(winner, winnerFormat, 'Quagga2');
+        }
+      };
+
+      Quagga.onProcessed(_quaggaProcessedHandler);
+      Quagga.onDetected(_quaggaDetectedHandler);
+      return true;
+    }
+
+    async function startScanner() {
+      // Enumerate cameras — use html5-qrcode helper if available, else raw mediaDevices API
+      try {
+        if (typeof Html5Qrcode !== 'undefined') {
+          cameras = await Html5Qrcode.getCameras();
+        } else {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          cameras = devices
+            .filter(d => d.kind === 'videoinput')
+            .map(d => ({ id: d.deviceId, label: d.label }));
+        }
+      } catch (err) {
+        showError('Camera permission denied. Use manual entry below.');
+        return;
+      }
+
+      if (!cameras || cameras.length === 0) {
+        showError('No camera detected. Use manual entry below.');
+        return;
+      }
+
+      // Prefer rear/environment camera by label; fall back to last (often rear on mobile)
+      const rearCam = cameras.find(c => /back|rear|environment/i.test(c.label));
+      activeCameraId = rearCam ? rearCam.id : cameras[cameras.length - 1].id;
+
+      // Show desktop tip when no mobile rear camera found (likely a desktop webcam).
+      // Also focus the manual input so a USB HID barcode scanner works immediately.
+      if (!rearCam) {
+        document.getElementById('webcam-tip').style.display = 'block';
+        document.getElementById('manual-input').focus();
+      }
+
+      // Render camera switcher if multiple cameras available AND labels are known
+      // (on iOS, labels are empty before permission — skip the selector in that case)
+      if (cameras.length > 1 && cameras.some(c => c.label)) {
+        const controls = document.getElementById('scan-camera-row');
+        if (controls) {
+          const sel = document.createElement('select');
+          sel.className = 'form-select';
+          sel.style.cssText = 'font-size:0.8rem;height:36px';
+          cameras.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = c.label || `Camera ${c.id.slice(-4)}`;
+            if (c.id === activeCameraId) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.addEventListener('change', async () => {
+            activeCameraId = sel.value;
+            await launchCamera(activeCameraId);
+          });
+          controls.appendChild(sel);
+          controls.style.display = 'flex';
+        }
+      }
+
+      await launchCamera(activeCameraId);
+    }
+
+    async function launchCamera(cameraId) {
+      const ownership = scannerGeneration.begin(cameraId);
+      // Stop any active scanner
+      stopYoloScanner();
+      stopNativeScanner();
+      stopQuaggaScanner();
+      const previousScanner = scanner;
+      scanner = null;
+      if (previousScanner) {
+        try { await previousScanner.stop(); } catch {}
+        try { previousScanner.clear(); } catch {}
+        if (!ownsScannerGeneration(ownership, cameraId)) return;
+      }
+      document.getElementById('reader').innerHTML = '';
+      barcodeGate = new CaptureCore.BarcodeAcceptanceGate({ evidenceWindowMs: 900, cooldownMs: 2500 });
+
+      // ── Primary path: YOLO smart scanner ───────────────────────────────────
+      // Two-stage pipeline: YOLO detects all barcodes in frame (web worker),
+      // main thread crops + decodes the selected box. Falls back on failure.
+      setScannerBadge('Preparing camera…', false);
+      try {
+        if (await launchYoloScanner(cameraId, ownership)) return;
+        return;
+      } catch (err) {
+        if (!ownsScannerGeneration(ownership, cameraId)) return;
+        console.warn('[YOLO] launchYoloScanner failed, falling back:', err.message);
+        stopYoloScanner();
+        document.getElementById('reader').innerHTML = '';
+        setScannerBadge('Trying another scanner…', false);
+      }
+
+      // ── Secondary path: native BarcodeDetector ─────────────────────────────
+      if ('BarcodeDetector' in window) {
+        setScannerBadge('Preparing camera…', false);
+        try {
+          if (await launchNativeDetector(cameraId, ownership)) return;
+          return;
+        } catch (err) {
+          if (!ownsScannerGeneration(ownership, cameraId)) return;
+          console.warn('BarcodeDetector failed, falling back:', err.message);
+          setScannerBadge('Trying another scanner…', false);
+          stopNativeScanner();
+          document.getElementById('reader').innerHTML = '';
+        }
+      }
+
+      // ── Tertiary path: Quagga2 (best for webcam 1D barcodes on desktop) ────
+      if (typeof Quagga !== 'undefined') {
+        setScannerBadge('Preparing camera…', false);
+        try {
+          if (await launchQuaggaScanner(cameraId, ownership)) return;
+          return;
+        } catch (err) {
+          if (!ownsScannerGeneration(ownership, cameraId)) return;
+          const errMsg = err?.message || String(err);
+          console.warn('Quagga2 failed, falling back to ZXing:', errMsg);
+          setScannerBadge('Trying another scanner…', false);
+          stopQuaggaScanner();
+          document.getElementById('reader').innerHTML = '';
+          setScannerBadge('Trying another scanner…', false);
+        }
+      }
+
+      // ── Last resort: html5-qrcode (ZXing JS port) ──────────────────────────
+      if (ownsScannerGeneration(ownership, cameraId)) await launchZxingFallback(cameraId, ownership);
+    }
+
+    async function launchZxingFallback(cameraId, ownership) {
+      if (!ownsScannerGeneration(ownership, cameraId)) return false;
+      const formats = [
+        Html5QrcodeSupportedFormats.QR_CODE,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.DATA_MATRIX,
+        Html5QrcodeSupportedFormats.PDF_417,
+        Html5QrcodeSupportedFormats.AZTEC,
+      ].filter(f => f !== undefined);
+
+      const candidate = new Html5Qrcode('reader', { formatsToSupport: formats, verbose: false });
+      try {
+        let zxingFrames = 0;
+        let zxingErrors = 0;
+        await candidate.start(
+          cameraId || { facingMode: 'environment' },
+          {
+            fps: 10,
+            qrbox: (w, h) => ({
+              width:  Math.min(Math.round(w * 0.85), 600),
+              height: Math.min(Math.round(h * 0.45), 200),
+            }),
+          },
+          (text, result) => {
+            if (ownsScannerGeneration(ownership, cameraId)) acceptDecoderRead(text, result?.result?.format?.formatName, 'ZXing');
+          },
+          (errorMsg) => {
+            if (!ownsScannerGeneration(ownership, cameraId)) return;
+            zxingErrors++;
+            zxingFrames++;
+            if (zxingFrames % 30 === 0) {
+              setScannerBadge('Scanning for a barcode…', true);
+            }
+          }
+        );
+        if (!ownsScannerGeneration(ownership, cameraId)) {
+          try { await candidate.stop(); } catch {}
+          try { candidate.clear(); } catch {}
+          return false;
+        }
+        scanner = candidate;
+        setScannerBadge('Scanning for a barcode…', true);
+        document.getElementById('torch-btn-inner').style.display = 'flex';
+      } catch (err) {
+        if (!ownsScannerGeneration(ownership, cameraId)) {
+          try { await candidate.stop(); } catch {}
+          try { candidate.clear(); } catch {}
+          return false;
+        }
+        setScannerBadge('Camera scanner unavailable', false);
+        showError(`Could not start camera. Try manual entry below. (${err.message || err})`);
+      }
+      return ownsScannerGeneration(ownership, cameraId);
+    }
+
+    async function launchNativeDetector(cameraId, ownership, attempt = null) {
+      if (!ownsScannerGeneration(ownership, cameraId)) return false;
+      // Determine which barcode formats the browser supports
+      const allFormats = ['ean_13','ean_8','upc_a','upc_e','code_128','code_39',
+                          'itf','qr_code','data_matrix','pdf417','aztec','codabar','code_93'];
+      const supported  = await BarcodeDetector.getSupportedFormats();
+      if (!ownsScannerGeneration(ownership, cameraId)) return false;
+      const formats    = allFormats.filter(f => supported.includes(f));
+      const detector   = new BarcodeDetector({ formats });
+
+      // Request video stream — higher resolution is fine; BarcodeDetector is GPU-accelerated
+      const reader = document.getElementById('reader');
+      const { stream, video } = await CaptureCore.acquireNativeVideo({
+        acquireStream: () => navigator.mediaDevices.getUserMedia({ video: {
+          ...(cameraId ? { deviceId: { exact: cameraId } } : { facingMode: { ideal: 'environment' } }),
+          width: { ideal: 1280 }, height: { ideal: 720 },
+        } }),
+        publishStream: (acquired) => { nativeStream = acquired; if (attempt) attempt.stream = acquired; },
+        clearPublishedStream: (acquired) => {
+          if (nativeStream === acquired) nativeStream = null;
+          if (attempt?.stream === acquired) attempt.stream = null;
+        },
+        createVideo: (acquired) => {
+          const element = document.createElement('video');
+          element.srcObject = acquired;
+          element.playsInline = true;
+          element.muted = true;
+          element.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+          return element;
+        },
+        appendVideo: (element) => reader.appendChild(element),
+        isOwner: () => ownsScannerGeneration(ownership, cameraId),
+      });
+
+      setScannerBadge('Scanning for a barcode…', true);
+      document.getElementById('torch-btn-inner').style.display = 'flex';
+
+      // Scanning loop: run detect(), wait for result, then schedule next tick.
+      // Using setTimeout (not rAF) so we don't stack pending Promises when
+      // BarcodeDetector is slow. The session ID guards against zombie loops after
+      // stopNativeScanner() is called while a detect() Promise is still in-flight.
+      nativeDetecting = true;
+      const mySession = nativeScanSession;
+      const ownsNativeLoop = () => ownsScannerGeneration(ownership, cameraId) && nativeDetecting && nativeScanSession === mySession && nativeStream === stream;
+      let frameCount  = 0;
+      (async function detectLoop() {
+        if (!ownsNativeLoop()) return;
+        try {
+          if (video.readyState >= 2) { // HAVE_CURRENT_DATA
+            const barcodes = await detector.detect(video);
+            if (!ownsNativeLoop()) return;
+            frameCount++;
+            // Update badge every 30 frames (~2s) so user can see the loop is alive
+            if (frameCount % 30 === 0) {
+              setScannerBadge('Scanning for a barcode…', true);
+            }
+            // High-confidence: require exactly one barcode in the frame
+            if (barcodes.length === 1) {
+              setScannerBadge('Checking the barcode…', true);
+              await acceptDecoderRead(barcodes[0].rawValue, barcodes[0].format, 'BarcodeDetector');
+            }
+          }
+        } catch { /* ignore single-frame errors */ }
+        if (ownsNativeLoop()) {
+          nativeDetectTimer = setTimeout(detectLoop, 66); // ~15 fps; cancelled by stopNativeScanner
+        }
+      })();
+      return true;
+    }
+
+    async function acceptDecoderRead(barcode, format, source) {
+      const accepted = barcodeGate.read(barcode, Date.now(), format);
+      if (!accepted) {
+        setScannerBadge('Checking the barcode…', true);
+        return;
+      }
+      await onScanSuccess(accepted, format);
+    }
+
+    // Explicit user actions (keyboard-wedge USB, typed code, or selected photo)
+    // must remain available even while camera decoding is debounced or paused.
+    async function handleExplicitBarcode(barcode, format) {
+      if (!barcode) return;
+      await onScanSuccess(String(barcode), format, { explicit: true });
+    }
+
+    async function onScanSuccess(barcode, format, { explicit = false } = {}) {
+      if (!explicit && !scanning) return;
+      const key = String(barcode);
+      const now = Date.now();
+      if (!explicit && now - (acceptedBarcodeAt.get(key) || -Infinity) < 2500) return;
+      acceptedBarcodeAt.set(key, now);
+      // A deliberate entry supersedes any displayed scanner result or in-flight
+      // local lookup. This also keeps USB HID/manual/photo paths available while
+      // the automatic scanner is intentionally paused.
+      if (explicit) {
+        lookupGeneration++;
+        lookupController?.abort();
+        lookupController = null;
+        document.getElementById('scan-result-sheet').style.display = 'none';
+        document.getElementById('result-area').replaceChildren();
+      }
+      scanning = false;
+      scannerGeneration.invalidate();
+      const stopLookupGeneration = lookupGeneration;
+      const stopCameraGeneration = scannerGeneration.token;
+      // Stop every automatic engine before context work begins. The result sheet
+      // is the intentional pause; no inventory mutation happens here.
+      stopYoloScanner();
+      stopNativeScanner();
+      stopQuaggaScanner();
+      if (scanner) { try { await scanner.stop(); } catch {} }
+      // A stop promise can settle after controls, a rescan or an explicit entry
+      // superseded this decode. It must not start another inventory lookup.
+      if (stopLookupGeneration !== lookupGeneration || stopCameraGeneration !== scannerGeneration.token || scanning) return;
+      await handleBarcode(key, format);
+    }
+
+    function renderContextSheet(html) {
+      const sheet = document.getElementById('scan-result-sheet');
+      sheet.innerHTML = html;
+      sheet.style.display = 'block';
+    }
+
+    // Local inventory is always requested first. Once known, preserve the
+    // established check-in/check-out/lookup flows rather than replacing them
+    // with a generic scanner sheet.
+    async function handleBarcode(barcode, format) {
+      const generation = ++lookupGeneration;
+      lookupController?.abort();
+      lookupController = new AbortController();
+      scannerResultState = 'contextualizing';
+      renderContextSheet(`<h2>Checking your inventory…</h2><code class="scanner-result-code">${escapeHtml(barcode)}</code><p>Looking for items you already have.</p>`);
+      try {
+        const context = await api.get(`/api/barcode/${encodeURIComponent(barcode)}/context`, { signal: lookupController.signal });
+        if (generation !== lookupGeneration || lookupController.signal.aborted) return;
+        document.getElementById('scan-result-sheet').style.display = 'none';
+        if (context.matched) {
+          scannerResultState = 'result';
+          showLocalItem(context.items[0], barcode);
+          return;
+        }
+        scannerResultState = 'result';
+        showUnknownBarcode(barcode);
+      } catch (err) {
+        if (err.name === 'AbortError' || generation !== lookupGeneration) return;
+        scannerResultState = 'lookup-error';
+        document.getElementById('result-area').replaceChildren();
+        renderContextSheet(`<h2>Inventory lookup failed</h2><p>We could not check this barcode. Retry before adding or linking an item.</p><code class="scanner-result-code">${escapeHtml(barcode)}</code><button class="btn btn-primary" id="retry-lookup">Retry lookup</button>`);
+        document.getElementById('retry-lookup').addEventListener('click', () => {
+          if (generation !== lookupGeneration) return;
+          return handleBarcode(barcode, format);
+        });
+      }
+    }
+
+    function showLocalItem(item, barcode) {
+      const resultArea = document.getElementById('result-area');
+      if (scanMode === 'lookup') {
+        resultArea.innerHTML = `
+          <div class="result-card result-found">
+            <div class="item-card" style="margin-bottom:12px">
+              <div class="item-icon">${atlasso.itemTypeIcon(item.type)}</div>
+              <div class="item-info">
+                <div class="name">${escapeHtml(item.name)}</div>
+                <div class="detail">${item.atlasso_id ? `<span class="badge-id">${item.atlasso_id}</span>` : ''} <span class="badge badge-success">Found</span></div>
+              </div>
+            </div>
+            <a class="btn btn-primary btn-block" href="${escapeHtml(window.atlassoUrl(`/item.html?id=${encodeURIComponent(item.id)}`))}">View Item →</a>
+          </div>`;
+        return;
+      }
+
+      // Check-in or check-out mode
+      const action = scanMode;
+      const confirmationGeneration = lookupGeneration;
+      const locId = document.getElementById('location-sel').value;
+      const isCurrent = () => confirmationGeneration === lookupGeneration && action === scanMode && locId === document.getElementById('location-sel').value;
+      if (!locId) {
+        resultArea.innerHTML = `
+          <div class="result-card result-found">
+            <div class="item-card" style="margin-bottom:12px">
+              <div class="item-icon">${atlasso.itemTypeIcon(item.type)}</div>
+              <div class="item-info"><div class="name">${escapeHtml(item.name)}</div></div>
+            </div>
+            <p style="color:var(--warning);font-size:0.875rem;">Select a location above first.</p>
+          </div>`;
+        return;
+      }
+
+      // ── Batch mode: auto-confirm immediately, no UI step ──────────────────
+      if (batchMode) {
+        api.post(`/api/stock/${action}`, { item_id: item.id, location_id: locId, quantity: 1 })
+          .then(() => {
+            batchLog.push({ name: item.name, action });
+            if (!isCurrent()) return;
+            renderBatchList();
+            resultArea.innerHTML = '';
+            rescan();
+          })
+          .catch(err => {
+            if (!isCurrent()) return;
+            toast(err.message, 'error');
+            rescan();
+          });
+        return;
+      }
+
+      resultArea.innerHTML = `
+        <div class="result-card result-found">
+          <div class="item-card" style="margin-bottom:12px">
+            <div class="item-icon">${atlasso.itemTypeIcon(item.type)}</div>
+            <div class="item-info"><div class="name">${escapeHtml(item.name)}</div></div>
+          </div>
+          <div class="flex items-center gap-3 mb-4">
+            <div class="qty-control">
+              <button class="qty-btn" id="qty-dec">−</button>
+              <div class="qty-display" id="qty-val">1</div>
+              <button class="qty-btn" id="qty-inc">+</button>
+            </div>
+            <button class="btn ${action === 'check-in' ? 'btn-success' : 'btn-danger'} btn-block" id="confirm-action">
+              ${action === 'check-in' ? '↓ Check In' : '↑ Check Out'}
+            </button>
+          </div>
+        </div>`;
+
+      let qty = 1;
+      document.getElementById('qty-dec').addEventListener('click', () => {
+        qty = Math.max(1, qty - 1);
+        document.getElementById('qty-val').textContent = qty;
+      });
+      document.getElementById('qty-inc').addEventListener('click', () => {
+        qty++;
+        document.getElementById('qty-val').textContent = qty;
+      });
+      document.getElementById('confirm-action').addEventListener('click', async () => {
+        if (confirmationGeneration !== lookupGeneration || action !== scanMode || locId !== document.getElementById('location-sel').value) return;
+        const btn = document.getElementById('confirm-action');
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+        try {
+          await api.post(`/api/stock/${action}`, { item_id: item.id, location_id: locId, quantity: qty });
+          if (!isCurrent()) return;
+          toast(`${action === 'check-in' ? 'Checked in' : 'Checked out'} ×${qty}`, 'success');
+          resultArea.innerHTML = '';
+          rescan();
+        } catch (err) {
+          if (!isCurrent()) return;
+          toast(err.message, 'error');
+          btn.disabled = false;
+          btn.textContent = action === 'check-in' ? '↓ Check In' : '↑ Check Out';
+        }
+      });
+    }
+
+    // ─── Lookup result panel (replaces showProductResult for lookup mode) ────
+    function showLookupPanel(data, barcode, format) {
+      const resultArea = document.getElementById('result-area');
+      const fields     = data.fields || [];
+      const imgField   = fields.find(f => f.key === 'image_url');
+      const nameField  = fields.find(f => f.key === 'name');
+      const visFields  = fields.filter(f => f.key !== 'image_url');
+
+      const sourceLabel = (s) => ({
+        atlasso:      'Inventory',
+        openfoodfacts:'OpenFoodFacts',
+        upcitemdb:    'UPCitemdb',
+        serpapi:      'Google Shopping',
+      }[s] || s);
+
+      const fieldLabel = (k) => ({
+        name: 'Name', brand: 'Brand', category: 'Category', description: 'Details',
+      }[k] || k);
+
+      const fieldsHtml = visFields.map(f => `
+        <div class="lookup-field">
+          <span class="lookup-field-label">${fieldLabel(f.key)}</span>
+          <span class="lookup-field-value">${escapeHtml(f.value)}</span>
+          <span class="source-badge source-${escapeHtml(f.source)}">${escapeHtml(sourceLabel(f.source))}</span>
+        </div>`).join('');
+
+      const enrich = new URLSearchParams({ barcode });
+      fields.forEach(f => {
+        if (f.key === 'name')      enrich.set('name',      f.value);
+        if (f.key === 'brand')     enrich.set('brand',     f.value);
+        if (f.key === 'image_url') enrich.set('image_url', f.value);
+        if (f.key === 'category')  enrich.set('category',  f.value);
+      });
+
+      let actionHtml;
+      if (data.atlasso?.matched) {
+        actionHtml = `<a class="btn btn-primary btn-block" href="${escapeHtml(window.atlassoUrl(`/item.html?id=${encodeURIComponent(data.atlasso.item.id)}`))}">View Item →</a>`;
+      } else {
+        actionHtml = `<a class="btn btn-primary btn-block" href="${escapeHtml(window.atlassoUrl(`/enrich.html?${enrich.toString()}`))}">Review & add photos →</a>`;
+      }
+
+      resultArea.innerHTML = `
+        <div class="result-card ${data.atlasso?.matched ? 'result-found' : ''}">
+          ${imgField ? `<img src="${atlasso.imageSrc(imgField.value)}" class="lookup-image" alt="">` : ''}
+          <div class="lookup-header">
+            <code class="lookup-barcode">${escapeHtml(barcode)}</code>
+            ${format ? `<span class="lookup-fmt-badge">${escapeHtml(formatSymbology(format))}</span>` : ''}
+            ${data.atlasso?.matched ? '<span class="badge badge-success" style="font-size:0.7rem">In inventory</span>' : ''}
+          </div>
+          ${fieldsHtml ? `<div class="lookup-fields">${fieldsHtml}</div>` : ''}
+          ${actionHtml}
+        </div>`;
+    }
+
+    // ─── No-match panel (high-confidence scan, zero plugin hits) ─────────────
+    function showNoMatchPanel(barcode, format) {
+      const resultArea = document.getElementById('result-area');
+      resultArea.innerHTML = `
+        <div class="result-card result-unknown">
+          <div class="lookup-header">
+            <code class="lookup-barcode">${escapeHtml(barcode)}</code>
+            ${format ? `<span class="lookup-fmt-badge">${escapeHtml(formatSymbology(format))}</span>` : ''}
+          </div>
+          <div class="lookup-no-match">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            <p>No product data found for this barcode.</p>
+          </div>
+          <a class="btn btn-secondary btn-block" href="${escapeHtml(window.atlassoUrl(`/enrich.html?barcode=${encodeURIComponent(barcode)}`))}" style="margin-bottom:8px">Add Manually →</a>
+        </div>`;
+    }
+
+    function showUnknownBarcode(barcode) {
+      const resultArea = document.getElementById('result-area');
+      const isActionMode = scanMode !== 'lookup';
+      const confirmationGeneration = lookupGeneration;
+      const confirmationMode = scanMode;
+      const confirmationLocation = document.getElementById('location-sel').value;
+      const isCurrent = () => confirmationGeneration === lookupGeneration && confirmationMode === scanMode && confirmationLocation === document.getElementById('location-sel').value;
+
+      resultArea.innerHTML = `
+        <div class="result-card result-unknown">
+          <p class="section-title" style="margin-top:0;color:var(--warning)">Unknown Barcode</p>
+          <p style="font-size:0.875rem;color:var(--text-secondary);font-family:monospace;margin-bottom:12px">${escapeHtml(barcode)}</p>
+          ${isActionMode ? `
+            <div class="form-group" style="margin-bottom:10px">
+              <label class="form-label" style="font-size:0.8rem">Link to existing item</label>
+              <div class="flex gap-2">
+                <select class="form-select" id="link-item-sel" style="flex:1;font-size:0.8rem">
+                  <option value="">— Select item —</option>
+                </select>
+                <button class="btn btn-primary" id="link-and-action-btn" style="flex-shrink:0;padding:0 14px">
+                  ${scanMode === 'check-in' ? '↓ In' : '↑ Out'}
+                </button>
+              </div>
+            </div>
+            <div style="text-align:center;font-size:0.75rem;color:var(--text-muted);margin-bottom:10px">— or —</div>
+          ` : ''}
+          <div class="flex gap-2 flex-wrap">
+            <a class="btn btn-primary" href="${escapeHtml(window.atlassoUrl(`/enrich.html?barcode=${encodeURIComponent(barcode)}`))}" style="flex:1">
+              Add from Photo
+            </a>
+            <button class="btn btn-ghost" id="save-later-btn" style="flex:1">Save for Later</button>
+          </div>
+        </div>`;
+
+      // Populate item selector for action modes
+      if (isActionMode) {
+        api.get('/api/items').then(items => {
+          if (!isCurrent()) return;
+          const sel = document.getElementById('link-item-sel');
+          if (!sel) return;
+          sel.innerHTML = '<option value="">— Select item —</option>' +
+            items.map(i => `<option value="${i.id}">${escapeHtml(i.name)}${i.atlasso_id ? ' · ' + i.atlasso_id : ''}</option>`).join('');
+        }).catch(() => {});
+
+        document.getElementById('link-and-action-btn')?.addEventListener('click', async () => {
+          if (!isCurrent()) return;
+          const selEl = document.getElementById('link-item-sel');
+          const selectedItemId = selEl?.value;
+          if (!selectedItemId) { toast('Select an item first', 'error'); return; }
+          const locId = document.getElementById('location-sel').value;
+          if (!locId) { toast('Select a location above first', 'error'); return; }
+
+          const btn = document.getElementById('link-and-action-btn');
+          if (btn.disabled) return;
+          btn.disabled = true;
+
+          try {
+            // First update the item's barcode so future scans resolve it
+            await api.put(`/api/items/${selectedItemId}`, { barcode });
+            // Linking may have completed after the controls/result changed.
+            if (!isCurrent()) return;
+            // Then perform the stock action
+            await api.post(`/api/stock/${scanMode}`, { item_id: selectedItemId, location_id: locId, quantity: 1 });
+            if (!isCurrent()) return;
+            toast(`${scanMode === 'check-in' ? 'Checked in' : 'Checked out'} · barcode linked`, 'success');
+            resultArea.innerHTML = '';
+            rescan();
+          } catch (err) {
+            if (!isCurrent()) return;
+            toast(err.message, 'error');
+            btn.disabled = false;
+          }
+        });
+      }
+
+      document.getElementById('save-later-btn')?.addEventListener('click', async () => {
+        if (!isCurrent()) return;
+        const locId = document.getElementById('location-sel').value;
+        try {
+          await api.post('/api/pending', { barcode, location_id: locId || null });
+          if (!isCurrent()) return;
+          toast('Saved for later — resolve it from Pending', 'info');
+        } catch { if (!isCurrent()) return; toast('Could not save', 'error'); }
+        resultArea.innerHTML = '';
+        rescan();
+      });
+    }
+
+    function showError(msg) {
+      document.getElementById('result-area').innerHTML =
+        `<div class="result-card"><p style="color:var(--warning);font-size:0.875rem">${escapeHtml(msg)}</p></div>`;
+    }
+
+    // ─── Torch ───────────────────────────────────────────────────────────────
+    document.getElementById('torch-btn-inner').addEventListener('click', async () => {
+      if (!scanner) return;
+      try {
+        torchOn = !torchOn;
+        await scanner.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+        document.getElementById('torch-btn-inner').classList.toggle('active', torchOn);
+      } catch {}
+    });
+
+    // ─── Manual entry ─────────────────────────────────────────────────────────
+    document.getElementById('manual-submit').addEventListener('click', () => {
+      const val = document.getElementById('manual-input').value.trim();
+      if (val) handleExplicitBarcode(val, 'manual');
+    });
+    document.getElementById('manual-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('manual-submit').click();
+    });
+
+    // ─── AI photo barcode read ─────────────────────────────────────────────────
+    document.getElementById('ai-photo-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      e.target.value = ''; // reset so same file can be retried
+      // Photo selection owns the same generation as controls, rescan and entries.
+      const generation = ++lookupGeneration;
+      lookupController?.abort();
+      lookupController = null;
+      const isCurrent = () => generation === lookupGeneration;
+      document.getElementById('scan-result-sheet').style.display = 'none';
+
+      const resultArea = document.getElementById('result-area');
+      resultArea.innerHTML = `<div class="result-card"><div class="flex items-center gap-2"><div class="spinner" style="width:18px;height:18px"></div> Reading barcode from photo…</div></div>`;
+
+      try {
+        // Resize & convert to base64. Image failures share the guarded error path.
+        const dataUrl = await new Promise((resolve, reject) => {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            if (!isCurrent()) { resolve(null); return; }
+            try {
+              const MAX = 1024;
+              const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+              const canvas = document.createElement('canvas');
+              canvas.width  = Math.round(img.width  * scale);
+              canvas.height = Math.round(img.height * scale);
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', 0.85));
+            } catch (error) { reject(error); }
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read photo. Try another image.')); };
+          img.src = url;
+        });
+        if (!isCurrent()) return;
+        const data = await api.post('/api/scan/ai-read', { image: dataUrl });
+        if (!isCurrent()) return;
+        if (data.barcode) {
+          await handleExplicitBarcode(data.barcode, 'photo');
+        } else {
+          resultArea.innerHTML = `<div class="result-card result-unknown"><p style="color:var(--warning);font-size:0.875rem;margin:0">No barcode found in photo. Try a clearer shot or use manual entry.</p></div>`;
+        }
+      } catch (err) {
+        if (!isCurrent()) return;
+        if (err.message?.includes('503') || err.message?.includes('not configured')) {
+          resultArea.innerHTML = `<div class="result-card"><p style="color:var(--warning);font-size:0.875rem;margin:0">AI barcode reading is not configured on this server.</p></div>`;
+        } else {
+          resultArea.innerHTML = `<div class="result-card"><p style="color:var(--danger);font-size:0.875rem;margin:0">${escapeHtml(err.message)}</p></div>`;
+        }
+      }
+    });
+
+    // ─── Helpers ─────────────────────────────────────────────────────────────
+    function formatSymbology(fmt) {
+      if (!fmt) return '';
+      const map = {
+        ean_13: 'EAN-13', ean_8: 'EAN-8', upc_a: 'UPC-A', upc_e: 'UPC-E',
+        code_128: 'Code 128', code_39: 'Code 39', code_93: 'Code 93',
+        qr_code: 'QR Code', data_matrix: 'Data Matrix',
+        pdf417: 'PDF-417', aztec: 'Aztec', itf: 'ITF', codabar: 'Codabar',
+        // Quagga2 / ZXing upper-case variants
+        EAN_13: 'EAN-13', EAN_8: 'EAN-8', UPC_A: 'UPC-A', UPC_E: 'UPC-E',
+        CODE_128: 'Code 128', CODE_39: 'Code 39',
+        QR_CODE: 'QR Code', DATA_MATRIX: 'Data Matrix',
+        PDF_417: 'PDF-417', AZTEC: 'Aztec', ITF: 'ITF',
+      };
+      return map[fmt] || fmt;
+    }
+
+    function setScannerBadge(text, active) {
+      const el = document.getElementById('scanner-engine-label');
+      if (!el) return;
+      el.textContent = text;
+      el.style.color         = active ? 'var(--success, #22c55e)' : 'var(--text-muted)';
+      el.style.borderColor   = active ? 'rgba(34,197,94,0.4)'     : 'var(--border)';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    // ─── Clean up on navigate ─────────────────────────────────────────────────
+    window.addEventListener('pagehide', () => {
+      scannerGeneration.invalidate();
+      lookupGeneration++;
+      lookupController?.abort();
+      stopYoloScanner();
+      stopNativeScanner();
+      stopQuaggaScanner();
+      if (scanner) scanner.stop().catch(() => {});
+    });
+
+    init();
+  </script>
+</body>
+</html>

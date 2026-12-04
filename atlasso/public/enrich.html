@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Item — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .enrich-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 0 16px 120px;
+    }
+
+    /* ── Photo capture area ── */
+    .photo-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      position: relative;
+      background: var(--bg-card);
+    }
+    .photo-zone:hover, .photo-zone.drag-over {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 6%, var(--bg-card));
+    }
+    .photo-zone input[type=file] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+    .photo-zone svg { color: var(--text-muted); margin-bottom: 8px; }
+    .photo-zone p { margin: 0; font-size: 0.875rem; color: var(--text-secondary); }
+    .photo-zone p strong { color: var(--text-primary); }
+
+    .photo-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .photo-thumb {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo-thumb .photo-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      min-height: 32px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.82);
+      border: 1px solid rgba(255,255,255,0.65);
+      color: #fff;
+      font-size: 21px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      padding: 0;
+      z-index: 2;
+      touch-action: manipulation;
+    }
+    .photo-thumb .photo-action {
+      position: absolute;
+      top: 4px;
+      right: 40px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.75);
+      border: 1px solid rgba(255,255,255,0.45);
+      color: #fff;
+      cursor: pointer;
+      z-index: 2;
+      touch-action: manipulation;
+    }
+    .photo-thumb .photo-remove:active { transform: scale(0.9); background: rgba(180,45,60,0.95); }
+
+    /* ── AI badge ── */
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      border-radius: var(--radius-sm);
+      padding: 2px 8px;
+    }
+
+    /* ── Analyze button state ── */
+    .analyze-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 16px 0 8px;
+    }
+    .analyze-row .hint {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Section divider ── */
+    .form-section {
+      margin-top: 24px;
+    }
+    .form-section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Type chips ── */
+    .type-chips {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .type-chip {
+      flex: 1;
+      padding: 8px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .type-chip.selected {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, var(--bg-card));
+    }
+
+    /* ── Conditional fields ── */
+    .field-conditional { display: none; }
+    .field-conditional.visible { display: block; }
+
+    /* ── Webcam capture section ── */
+    .capture-section {
+      position: relative;
+      background: #000;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 10px;
+      aspect-ratio: 4/3;
+      max-height: 36dvh;
+      min-height: 160px;
+    }
+    #capture-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .capture-flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.08s;
+    }
+    .capture-controls {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 14px 14px;
+      background: linear-gradient(to top, rgba(0,0,0,0.65) 0%, transparent 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .snap-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid rgba(255,255,255,0.35);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.1s;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+    }
+    .snap-btn:active  { transform: scale(0.88); }
+    .snap-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .capture-side-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .capture-count {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.85);
+      font-weight: 600;
+      background: rgba(0,0,0,0.4);
+      border-radius: 12px;
+      padding: 3px 10px;
+    }
+    .capture-no-cam {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      text-align: center;
+      padding: 16px;
+    }
+
+    /* ── AI status bar ── */
+    .ai-status-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      font-size: 0.8125rem;
+      color: var(--accent);
+    }
+    .ai-status-bar.active { display: flex; }
+
+    /* ── Bottom action bar ── */
+    .action-bar {
+      position: fixed;
+      bottom: var(--nav-height);
+      left: 0;
+      right: 0;
+      padding: 12px 16px;
+      background: var(--bg-primary);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+    }
+    .action-bar .btn { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <button class="btn btn-icon" onclick="history.back()" aria-label="Back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h1 class="header-title">Add Item</h1>
+      <div style="width:40px"></div>
+    </header>
+
+    <!-- Main content -->
+    <main class="app-content">
+      <div class="enrich-shell">
+
+        <!-- Barcode display -->
+        <div id="barcode-row" style="display:none; margin-bottom: 16px;">
+          <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg-card);border-radius:var(--radius-md);border:1px solid var(--border);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--text-muted)"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="11" y1="4" x2="11" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><line x1="19" y1="4" x2="19" y2="20"/></svg>
+            <span style="font-family:monospace;font-size:0.9rem;color:var(--text-secondary)" id="barcode-display"></span>
+          </div>
+        </div>
+
+        <!-- Webcam capture section -->
+        <div class="capture-section" id="capture-section">
+          <video id="capture-video" autoplay playsinline muted></video>
+          <div class="capture-flash" id="capture-flash"></div>
+          <div class="capture-controls" id="capture-controls">
+            <span class="capture-count" id="capture-count">0 / 3</span>
+            <button class="snap-btn" id="snap-btn" type="button" title="Take photo" aria-label="Snap photo"></button>
+            <button class="capture-side-btn" id="switch-cam-btn" type="button" title="Switch camera" style="visibility:hidden">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+            </button>
+          </div>
+          <div class="capture-no-cam" id="capture-no-cam" style="display:none">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span>Camera unavailable — use upload below</span>
+          </div>
+        </div>
+
+        <!-- Photo strip -->
+        <div class="photo-strip" id="photo-strip"></div>
+
+        <!-- AI status bar (shown during auto-analysis) -->
+        <div class="ai-status-bar" id="ai-status-bar">
+          <div class="spinner" style="width:14px;height:14px;border-width:2px;flex-shrink:0"></div>
+          <span id="ai-status-text">Analyzing photo with AI…</span>
+        </div>
+
+        <!-- Photo zone (gallery/file upload fallback) -->
+        <div class="photo-zone" id="photo-zone" style="padding:16px 16px">
+          <input type="file" id="photo-input" accept="image/*" multiple>
+          <p style="margin:0;font-size:0.8125rem"><strong>Add photos from gallery</strong> or drag &amp; drop</p>
+          <p style="margin:4px 0 0;font-size:0.75rem">Up to 3 photos · supplements the webcam capture above</p>
+        </div>
+
+        <!-- Analyze row (manual trigger, shown only when auto-analysis isn't running) -->
+        <div class="analyze-row" id="analyze-row">
+          <button class="btn btn-secondary" id="analyze-btn" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            Analyze with AI
+          </button>
+          <span class="hint" id="analyze-hint">Snap or add a photo first</span>
+        </div>
+
+        <!-- Form -->
+        <form id="enrich-form" novalidate>
+
+          <!-- Type picker -->
+          <div class="form-section">
+            <div class="form-section-title">Item Type</div>
+            <div class="type-chips">
+              <div class="type-chip selected" data-type="consumable">Consumable</div>
+              <div class="type-chip" data-type="asset">Asset</div>
+              <div class="type-chip" data-type="plant">Plant</div>
+            </div>
+            <input type="hidden" id="item-type" value="consumable">
+          </div>
+
+          <!-- Core fields -->
+          <div class="form-section">
+            <div class="form-section-title">
+              Details
+              <span class="ai-badge" id="ai-badge" style="display:none">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                AI enriched
+              </span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="item-name">Name <span style="color:var(--danger)">*</span></label>
+              <input class="form-input" type="text" id="item-name" placeholder="e.g. AA Batteries" required autocomplete="off">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="item-brand">Brand</label>
+              <input class="form-input" type="text" id="item-brand" placeholder="e.g. Duracell" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="item-category">Category</label>
+              <input class="form-input" type="text" id="item-category" placeholder="e.g. Electronics" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="item-description">Description</label>
+              <textarea class="form-input" id="item-description" rows="2" placeholder="Optional notes about this item" style="resize:vertical"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="item-barcode">Barcode</label>
+              <input class="form-input" type="text" id="item-barcode" placeholder="Scan or enter barcode" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- Asset-specific fields -->
+          <div class="form-section field-conditional" id="asset-fields">
+            <div class="form-section-title">Asset Details</div>
+            <div class="form-group">
+              <label class="form-label" for="item-condition">Condition</label>
+              <select class="form-input form-select" id="item-condition">
+                <option value="">— Select —</option>
+                <option value="new">New</option>
+                <option value="like-new">Like New</option>
+                <option value="good">Good</option>
+                <option value="fair">Fair</option>
+                <option value="poor">Poor</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="item-serial">Serial / Model Number</label>
+              <input class="form-input" type="text" id="item-serial" placeholder="e.g. SN123456" autocomplete="off">
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label" for="item-purchase-price">Purchase Price</label>
+                <input class="form-input" type="number" id="item-purchase-price" placeholder="0.00" min="0" step="0.01">
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label" for="item-est-value">Est. Value</label>
+                <input class="form-input" type="number" id="item-est-value" placeholder="0.00" min="0" step="0.01">
+              </div>
+            </div>
+          </div>
+
+          <!-- Consumable-specific fields -->
+          <div class="form-section field-conditional" id="consumable-fields">
+            <div class="form-section-title">Stock Settings</div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label" for="item-restock">Restock Threshold</label>
+                <input class="form-input" type="number" id="item-restock" placeholder="e.g. 2" min="0" step="1">
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label" for="item-default-qty">Default Qty</label>
+                <input class="form-input" type="number" id="item-default-qty" placeholder="1" min="1" step="1" value="1">
+              </div>
+            </div>
+          </div>
+
+          <!-- Location check-in -->
+          <div class="form-section">
+            <div class="form-section-title">Check In (optional)</div>
+            <div class="form-group">
+              <label class="form-label" for="item-location">Location</label>
+              <select class="form-input form-select" id="item-location">
+                <option value="">— Don't check in yet —</option>
+              </select>
+            </div>
+            <div class="form-group field-conditional" id="qty-field">
+              <label class="form-label" for="item-qty">Quantity</label>
+              <input class="form-input" type="number" id="item-qty" value="1" min="1" step="1">
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </main>
+
+    <!-- Bottom nav -->
+    <nav class="bottom-nav">
+      <a href="./" class="nav-item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+      <a href="items.html" class="nav-item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span>Items</span></a>
+      <a href="scan.html" class="nav-item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Scan</span></a>
+      <a href="locations.html" class="nav-item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+      <a href="settings.html" class="nav-item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+    </nav>
+  </div>
+
+  <!-- Action bar (outside app-shell so it sits above bottom nav) -->
+  <div class="action-bar">
+    <button class="btn btn-ghost" onclick="history.back()">Cancel</button>
+    <button class="btn btn-primary" id="save-btn">Add to Inventory</button>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="capture-core.js"></script>
+  <script src="draft-state.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const barcode = params.get('barcode') || '';
+    const prefillName = params.get('name') || '';
+
+    // State
+    const stagedIds = [];   // stage_id strings (from /api/enrich/stage-photo)
+    const thumbBlobs = [];  // local object URLs for preview
+
+    // ── Init ──────────────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Show barcode row
+      if (barcode) {
+        document.getElementById('barcode-row').style.display = 'block';
+        document.getElementById('barcode-display').textContent = barcode;
+        document.getElementById('item-barcode').value = barcode;
+      }
+
+      // Pre-fill name from scan page
+      if (prefillName) {
+        document.getElementById('item-name').value = prefillName;
+      }
+
+      // Load locations
+      try {
+        const locs = await atlasso.api.get('/api/locations');
+        const sel = document.getElementById('item-location');
+        locs.forEach(loc => {
+          const opt = document.createElement('option');
+          opt.value = loc.id;
+          opt.textContent = loc.space_name ? `${loc.space_name} › ${loc.name}` : loc.name;
+          sel.appendChild(opt);
+        });
+      } catch (_) {}
+
+      // Show quantity field when location selected
+      document.getElementById('item-location').addEventListener('change', e => {
+        document.getElementById('qty-field').classList.toggle('visible', !!e.target.value);
+      });
+
+      // Start webcam capture
+      initCapture();
+    });
+
+    // ── Type chips ────────────────────────────────────────────────────────────
+    document.querySelectorAll('.type-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.type-chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        const type = chip.dataset.type;
+        document.getElementById('item-type').value = type;
+        updateConditionalFields(type);
+      });
+    });
+
+    function updateConditionalFields(type) {
+      document.getElementById('asset-fields').classList.toggle('visible', type === 'asset');
+      document.getElementById('consumable-fields').classList.toggle('visible', type === 'consumable');
+    }
+    // Show consumable fields by default
+    updateConditionalFields('consumable');
+
+    // ── Webcam capture ────────────────────────────────────────────────────────
+    let captureStream    = null;
+    let captureDevices   = [];
+    let captureDeviceIdx = 0;
+
+    async function initCapture() {
+      try {
+        const allDevices = await navigator.mediaDevices.enumerateDevices();
+        captureDevices = allDevices.filter(d => d.kind === 'videoinput');
+        if (captureDevices.length > 1) {
+          document.getElementById('switch-cam-btn').style.visibility = 'visible';
+        }
+        const preference = CaptureCore.preferredRearCamera(captureDevices);
+        captureDeviceIdx = preference.index;
+        await openCaptureCamera();
+      } catch {
+        document.getElementById('capture-no-cam').style.display = 'flex';
+        document.getElementById('capture-controls').style.display = 'none';
+      }
+    }
+
+    async function openCaptureCamera() {
+      if (captureStream) captureStream.getTracks().forEach(t => t.stop());
+      const dev = Number.isInteger(captureDeviceIdx) ? captureDevices[captureDeviceIdx] : null;
+      const preferredVideo = CaptureCore.preferredRearCamera(captureDevices).video;
+      captureStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          ...(dev ? { deviceId: { exact: dev.deviceId } } : preferredVideo),
+          width: { ideal: 1920 }, height: { ideal: 1080 },
+        },
+      });
+      const video = document.getElementById('capture-video');
+      video.srcObject = captureStream;
+      await video.play();
+    }
+
+    document.getElementById('switch-cam-btn').addEventListener('click', async () => {
+      captureDeviceIdx = Number.isInteger(captureDeviceIdx)
+        ? (captureDeviceIdx + 1) % captureDevices.length
+        : 0;
+      try { await openCaptureCamera(); } catch {}
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (captureStream) captureStream.getTracks().forEach(t => t.stop());
+    });
+
+    // ── Photo handling ────────────────────────────────────────────────────────
+    const photoInput  = document.getElementById('photo-input');
+    const photoZone   = document.getElementById('photo-zone');
+    const photoStrip  = document.getElementById('photo-strip');
+    const analyzeBtn  = document.getElementById('analyze-btn');
+    const analyzeHint = document.getElementById('analyze-hint');
+
+    async function handleFiles(files, autoAnalyze = false) {
+      const remaining = 3 - stagedIds.length;
+      if (remaining <= 0) { atlasso.toast('Maximum 3 photos', 'warning'); return; }
+      const toAdd = files.slice(0, remaining);
+
+      for (const file of toAdd) {
+        const localUrl = URL.createObjectURL(file);
+        const tempIdx = stagedIds.length;
+        thumbBlobs.push(localUrl);
+        stagedIds.push(null);
+        renderThumbs();
+
+        try {
+          const fd = new FormData();
+          fd.append('photo', file);
+          const resp = await fetch(window.atlassoUrl('/api/enrich/stage-photo'), { method: 'POST', body: fd });
+          if (!resp.ok) throw new Error(await resp.text());
+          const { stage_id } = await resp.json();
+          stagedIds[tempIdx] = stage_id;
+        } catch (err) {
+          atlasso.toast('Photo upload failed: ' + err.message, 'error');
+          stagedIds.splice(tempIdx, 1);
+          thumbBlobs.splice(tempIdx, 1);
+        }
+        renderThumbs();
+      }
+
+      photoInput.value = '';
+      updateAnalyzeBtn();
+      updateSnapBtn();
+
+      // Auto-analyze after the first successfully staged photo from webcam
+      if (autoAnalyze && stagedIds.filter(Boolean).length === 1) {
+        setTimeout(runAnalyze, 300);
+      }
+    }
+
+    function renderThumbs() {
+      photoStrip.innerHTML = '';
+      thumbBlobs.forEach((url, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'photo-thumb';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = `Photo ${i + 1}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.innerHTML = '×';
+        btn.title = 'Remove';
+        btn.addEventListener('click', () => {
+          URL.revokeObjectURL(thumbBlobs[i]);
+          stagedIds.splice(i, 1);
+          thumbBlobs.splice(i, 1);
+          renderThumbs();
+          updateAnalyzeBtn();
+          updateSnapBtn();
+        });
+        wrap.appendChild(img);
+        wrap.appendChild(btn);
+        photoStrip.appendChild(wrap);
+      });
+    }
+
+    function updateAnalyzeBtn() {
+      const count = stagedIds.filter(Boolean).length;
+      analyzeBtn.disabled = count === 0;
+      analyzeHint.textContent = count > 0
+        ? `${count} photo${count !== 1 ? 's' : ''} ready`
+        : 'Snap or add a photo first';
+    }
+
+    function updateSnapBtn() {
+      const count = stagedIds.filter(Boolean).length;
+      document.getElementById('snap-btn').disabled = count >= 3;
+      document.getElementById('capture-count').textContent = `${count} / 3`;
+    }
+
+    // ── AI Analyze ────────────────────────────────────────────────────────────
+    analyzeBtn.addEventListener('click', runAnalyze);
+
+    async function runAnalyze() {
+      const ids = stagedIds.filter(Boolean);
+      if (!ids.length) return;
+
+      const statusBar  = document.getElementById('ai-status-bar');
+      const statusText = document.getElementById('ai-status-text');
+      const analyzeRow = document.getElementById('analyze-row');
+      statusBar.classList.add('active');
+      statusText.textContent = `Analyzing ${ids.length} photo${ids.length !== 1 ? 's' : ''} with AI…`;
+      analyzeRow.style.display = 'none';
+
+      try {
+        const result = await atlasso.api.post('/api/enrich/analyze', {
+          barcode: barcode || null,
+          stage_ids: ids,
+        });
+        const src = result.ai_enrichment || result.product;
+        if (src) {
+          applyEnrichment(src, !!result.ai_enrichment);
+        } else {
+          atlasso.toast('No product data found — fill in manually', 'warning');
+        }
+      } catch (err) {
+        atlasso.toast('Analysis failed: ' + err.message, 'error');
+      } finally {
+        statusBar.classList.remove('active');
+        analyzeRow.style.display = 'flex';
+      }
+    }
+
+    function applyEnrichment(data, isAI) {
+      if (data.name || data.product_name)
+        document.getElementById('item-name').value = data.name || data.product_name;
+      if (data.brand || data.brands)
+        document.getElementById('item-brand').value = data.brand || data.brands;
+      if (data.category) {
+        const raw = Array.isArray(data.category) ? data.category[0] : data.category;
+        document.getElementById('item-category').value = raw.replace(/^en:/i, '');
+      } else if (Array.isArray(data.categories_tags) && data.categories_tags.length) {
+        document.getElementById('item-category').value = data.categories_tags[0].replace(/^en:/i, '');
+      }
+      if (data.description)
+        document.getElementById('item-description').value = data.description;
+      if (data.condition)
+        document.getElementById('item-condition').value = data.condition;
+      if (data.serial_number)
+        document.getElementById('item-serial').value = data.serial_number;
+
+      // Show AI badge
+      document.getElementById('ai-badge').style.display = isAI ? 'inline-flex' : 'none';
+      atlasso.toast(isAI ? 'AI enrichment applied ✓' : 'Product data applied ✓', 'success');
+    }
+
+    // ── Save ──────────────────────────────────────────────────────────────────
+    // Saving is owned exclusively by the reviewed-draft callback below.
+  </script>
+  <script>
+    /* Task 4 draft layer: it deliberately supersedes the legacy staged-array UI above. */
+    (() => {
+      let draft = DraftState.createDraftState({ barcode });
+      let savedItem = null;
+      let creationRequest = null;
+      let saveInProgress = false;
+      const attachedStageIds = new Set();
+      let barcodeGeneration = 0;
+      let photoGeneration = 0;
+      let barcodeResolving = false;
+      let photoResolutionController = null;
+      let photoResolutionTimeout = null;
+      let captureInProgress = false;
+      const uploads = new Map();
+      const PHOTO_UPLOAD_TIMEOUT_MS = 30000;
+      const PHOTO_ANALYSIS_TIMEOUT_MS = 30000;
+      const fields = { name: 'item-name', brand: 'item-brand', category: 'item-category', description: 'item-description', barcode: 'item-barcode', condition: 'item-condition', serial_number: 'item-serial' };
+      const id = () => `photo-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const dispatch = (action) => { draft = DraftState.reducer(draft, action); renderDraft(); };
+
+      function badge(meta) {
+        if (!meta || meta.source === 'user' || meta.source === 'barcode') return '';
+        const label = meta.verified ? 'Verified' : 'Suggestion';
+        const title = `${label} from ${meta.source}${meta.confidence == null ? '' : ` (${Math.round(meta.confidence * 100)}% confidence)`}`;
+        return `<span class="source-badge ${meta.verified ? 'source-openfoodfacts' : 'source-serpapi'}" title="${atlasso.escapeHtml(title)}">${label}</span>`;
+      }
+      function renderDraft() {
+        for (const [field, elementId] of Object.entries(fields)) {
+          const element = document.getElementById(elementId);
+          if (!element) continue;
+          if (!draft.userOwned[field] && draft.fields[field] !== undefined) element.value = draft.fields[field];
+          const label = element.closest('.form-group')?.querySelector('.form-label');
+          if (label) {
+            label.querySelector('.draft-provenance')?.remove();
+            const value = badge(draft.fieldMeta[field]);
+            if (value) label.insertAdjacentHTML('beforeend', ` <span class="draft-provenance">${value}</span>`);
+          }
+        }
+        const status = document.getElementById('ai-status-bar');
+        const statusText = document.getElementById('ai-status-text');
+        const confirmation = document.getElementById('draft-confirm');
+        const uploadActive = [...uploads.values()].some(entry => entry.controller);
+        const photoResolving = Boolean(photoResolutionController);
+        status.classList.toggle('active', Boolean(barcodeResolving || photoResolving || uploadActive));
+        statusText.textContent = barcodeResolving ? 'Looking up barcode — you can add photos now.'
+          : photoResolving ? 'Analyzing photo details — you can keep editing.'
+          : DraftState.guidance(draft);
+        if (confirmation) confirmation.checked = Boolean(draft.confirmed);
+        document.getElementById('analyze-row').style.display = 'none';
+        document.getElementById('analyze-btn').disabled = true;
+        document.getElementById('analyze-hint').textContent = DraftState.guidance(draft);
+        document.getElementById('capture-count').textContent = `${draft.photos.length} / 3`;
+        document.getElementById('snap-btn').disabled = draft.photos.length >= 3;
+        document.getElementById('photo-zone').querySelectorAll('p')[1].textContent = DraftState.guidance(draft);
+        renderPhotos();
+      }
+      function renderPhotos() {
+        const strip = document.getElementById('photo-strip');
+        strip.innerHTML = '';
+        for (const photo of draft.photos) {
+          const wrap = document.createElement('div'); wrap.className = 'photo-thumb';
+          wrap.style.height = '104px'; wrap.style.width = '94px';
+          const image = document.createElement('img'); image.src = photo.localUrl; image.alt = `Photo ${photo.order + 1}`; wrap.appendChild(image);
+          const text = document.createElement('span'); text.style.cssText = 'position:absolute;bottom:2px;left:2px;right:2px;padding:2px 3px;background:rgba(0,0,0,.72);color:#fff;font-size:.62rem;text-align:center'; text.textContent = photo.status === 'failed' ? 'Upload failed' : photo.status === 'cancelled' ? 'Cancelled' : photo.status === 'uploaded' ? 'Ready' : photo.status === 'uploading' ? 'Uploading…' : 'Queued'; wrap.appendChild(text);
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'photo-remove';
+          remove.textContent = '×';
+          remove.setAttribute('aria-label', `Remove photo ${photo.order + 1}`);
+          remove.title = 'Remove photo';
+          remove.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); removePhoto(photo.id); });
+          wrap.appendChild(remove);
+          if (photo.status === 'failed' || photo.status === 'cancelled') {
+            const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'photo-action'; retry.textContent = '↻'; retry.title = 'Retry upload'; retry.setAttribute('aria-label', `Retry photo ${photo.order + 1}`); retry.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); uploadPhoto(photo.id); }); wrap.appendChild(retry);
+          }
+          if (photo.status === 'uploading') {
+            const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'photo-action'; cancel.textContent = '□'; cancel.title = 'Cancel upload'; cancel.setAttribute('aria-label', `Cancel photo ${photo.order + 1} upload`); cancel.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); cancelPhoto(photo.id); }); wrap.appendChild(cancel);
+          }
+          strip.appendChild(wrap);
+        }
+      }
+      function cancelPhoto(photoId) {
+        uploads.get(photoId)?.controller.abort();
+        queuePhotoResolution();
+      }
+      async function removePhoto(photoId) {
+        const photo = draft.photos.find(candidate => candidate.id === photoId); if (!photo) return;
+        uploads.get(photoId)?.controller.abort(); uploads.delete(photoId);
+        if (photo.stageId) fetch(window.atlassoUrl(`/api/enrich/staged/${encodeURIComponent(photo.stageId)}`), { method: 'DELETE' }).catch(() => {});
+        if (photo.localUrl) URL.revokeObjectURL(photo.localUrl);
+        dispatch({ type: 'photoRemoved', id: photoId });
+        // Advances the generation even when this was the last staged photo.
+        queuePhotoResolution();
+      }
+      async function uploadPhoto(photoId) {
+        const photo = draft.photos.find(candidate => candidate.id === photoId); if (!photo?.file) return;
+        const generation = (photo.generation || 0) + 1;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort('timeout'), PHOTO_UPLOAD_TIMEOUT_MS);
+        uploads.set(photoId, { controller, timeout });
+        dispatch({ type: 'photoStatus', id: photoId, patch: { status: 'uploading', generation, error: null, stageId: null } });
+        try {
+          const fd = new FormData(); fd.append('photo', photo.file);
+          const response = await fetch(window.atlassoUrl('/api/enrich/stage-photo'), { method: 'POST', body: fd, signal: controller.signal });
+          if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Upload failed');
+          const payload = await response.json();
+          dispatch({ type: 'photoStatus', id: photoId, generation, patch: { status: 'uploaded', stageId: payload.stage_id } });
+          queuePhotoResolution();
+        } catch (error) {
+          const timedOut = controller.signal.reason === 'timeout';
+          dispatch({ type: 'photoStatus', id: photoId, generation, patch: {
+            status: timedOut ? 'failed' : error.name === 'AbortError' ? 'cancelled' : 'failed',
+            error: timedOut ? 'Upload timed out — tap retry.' : error.message,
+          } });
+        } finally {
+          clearTimeout(timeout);
+          uploads.delete(photoId);
+          renderDraft();
+        }
+      }
+      function handleDraftFiles(files) {
+        const remaining = 3 - draft.photos.length;
+        for (const file of files.filter(file => file.type.startsWith('image/')).slice(0, remaining)) {
+          const photo = { id: id(), file, localUrl: URL.createObjectURL(file), status: 'queued', generation: 0 };
+          dispatch({ type: 'photoAdded', photo }); uploadPhoto(photo.id);
+        }
+        document.getElementById('photo-input').value = '';
+      }
+      async function mergeResponse(name, generation, stageIds, controller) {
+        renderDraft();
+        try {
+          const result = await atlasso.api.post('/api/enrich/analyze', { barcode: draft.fields.barcode || barcode || null, stage_ids: stageIds }, { signal: controller?.signal });
+          dispatch({ type: 'mergeResolution', name, generation, fields: result.resolution?.fields || [] });
+        } catch (error) {
+          // Aborted or failed suggestions must never block capture or erase the editable draft.
+          if (error.name !== 'AbortError') console.warn('Draft resolution failed', error.message);
+        } finally {
+          if (photoResolutionController === controller) photoResolutionController = null;
+          renderDraft();
+        }
+      }
+      function startBarcodeResolution() {
+        const generation = ++barcodeGeneration;
+        barcodeResolving = true;
+        dispatch({ type: 'requestStarted', name: 'barcode', generation });
+        mergeResponse('barcode', generation, []).finally(() => { barcodeResolving = false; renderDraft(); });
+      }
+      function queuePhotoResolution() {
+        photoResolutionController?.abort();
+        if (photoResolutionTimeout) clearTimeout(photoResolutionTimeout);
+        photoResolutionTimeout = null;
+        const generation = ++photoGeneration;
+        // Always record a new generation so a removed/cancelled final photo cannot merge late.
+        dispatch({ type: 'requestStarted', name: 'photos', generation });
+        const stageIds = DraftState.readyStageIds(draft);
+        if (!stageIds.length) { photoResolutionController = null; renderDraft(); return; }
+        const controller = new AbortController();
+        photoResolutionController = controller;
+        const timeout = setTimeout(() => controller.abort('timeout'), PHOTO_ANALYSIS_TIMEOUT_MS);
+        photoResolutionTimeout = timeout;
+        mergeResponse('photos', generation, stageIds, controller).finally(() => {
+          clearTimeout(timeout);
+          if (photoResolutionTimeout === timeout) photoResolutionTimeout = null;
+          if (photoResolutionController === controller) photoResolutionController = null;
+          renderDraft();
+        });
+      }
+      async function finalSave(event) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        if (saveInProgress || draft.finalized) return;
+        const name = document.getElementById('item-name').value.trim();
+        if (!name) { atlasso.toast('Name is required', 'error'); return; }
+        if (!draft.confirmed) { atlasso.toast('Check “I reviewed this draft” before adding it.', 'warning'); return; }
+        if (draft.photos.some(photo => photo.status === 'uploading' || photo.status === 'queued')) { atlasso.toast('Wait for photo uploads or cancel them first.', 'warning'); return; }
+        const type = document.getElementById('item-type').value; const locationId = document.getElementById('item-location').value;
+        const payload = { type, name, description: document.getElementById('item-description').value.trim() || undefined, barcode: document.getElementById('item-barcode').value.trim() || undefined, brand: document.getElementById('item-brand').value.trim() || undefined, category: document.getElementById('item-category').value.trim() || undefined,
+          ...(type === 'asset' ? { condition: document.getElementById('item-condition').value || undefined, serial_number: document.getElementById('item-serial').value.trim() || undefined, purchase_price: parseFloat(document.getElementById('item-purchase-price').value) || undefined, estimated_value: parseFloat(document.getElementById('item-est-value').value) || undefined } : {}),
+          ...(type === 'consumable' ? { restock_threshold: parseInt(document.getElementById('item-restock').value, 10) || undefined, default_quantity: parseInt(document.getElementById('item-default-qty').value, 10) || 1 } : {}),
+          ...(locationId ? { location_id: locationId, quantity: parseInt(document.getElementById('item-qty').value, 10) || 1 } : {}) };
+        if (draft.photos.some(photo => photo.status === 'failed' || photo.status === 'cancelled')) { atlasso.toast('Retry failed photos or remove them before saving.', 'warning'); return; }
+        const btn = document.getElementById('save-btn'); btn.disabled = true; btn.textContent = 'Saving reviewed draft…';
+        saveInProgress = true;
+        const firstCreationAttempt = !creationRequest;
+        try {
+          // Once creation succeeds, every recovery attempt stays bound to this item.
+          if (!creationRequest) {
+            creationRequest = { key: crypto.randomUUID(), payload };
+            // Recovery only retries this creation/its photos; edits belong on the saved item.
+            document.querySelectorAll('#enrich-form input:not([type="file"]):not(#draft-confirm), #enrich-form select, #enrich-form textarea, .type-chip').forEach(control => { control.disabled = true; });
+            document.getElementById('draft-save-status').textContent = 'Saving these item details. Recovery retries the same item; photo uploads remain available.';
+          }
+          if (!savedItem) savedItem = await atlasso.api.post('/api/items', creationRequest.payload, { headers: { 'Idempotency-Key': creationRequest.key } });
+          const item = savedItem;
+          const ids = DraftState.readyStageIds(draft).filter(id => !attachedStageIds.has(id));
+          if (ids.length) {
+            let result;
+            try { result = await atlasso.api.post(`/api/items/${encodeURIComponent(item.id)}/attach-staged`, { stage_ids: ids }); }
+            catch (error) {
+              // Explicit unavailable-stage receipts require reupload. Transient server or
+              // transport failures retain their original stage IDs for idempotent retry.
+              if (error.status !== 409 || !error.data) throw error;
+              result = error.data;
+            }
+            const accepted = result?.attached_ids;
+            const rejected = result?.rejected_ids;
+            // HTTP200 is not proof of complete attachment. Reject malformed receipts too.
+            if (!Array.isArray(accepted) || !Array.isArray(rejected) || result.attached !== accepted.length
+              || new Set([...accepted, ...rejected]).size !== accepted.length + rejected.length
+              || [...accepted, ...rejected].some(id => typeof id !== 'string' || !ids.includes(id))) {
+              throw new Error('Photo attachment receipt was incomplete. Retry attachment.');
+            }
+            accepted.forEach(id => attachedStageIds.add(id));
+            for (const photo of draft.photos) {
+              if (rejected.includes(photo.stageId)) dispatch({ type: 'photoStatus', id: photo.id, patch: { status: 'failed', stageId: null, error: 'Stage unavailable — retry upload from the retained photo.' } });
+            }
+            if (rejected.length || accepted.length !== ids.length) throw new Error('Not all photos attached. Retry failed uploads, review, then retry attachment.');
+          }
+          if (!draft.confirmed || draft.photos.some(photo => !attachedStageIds.has(photo.stageId))) throw new Error('Photos or review changed while saving. Review again before finishing.');
+          dispatch({ type: 'finalize' }); location.href = window.atlassoUrl(`/item.html?id=${encodeURIComponent(item.id)}`);
+        } catch (error) {
+          if (!savedItem && firstCreationAttempt && [400, 403, 404, 422].includes(error.status)) {
+            // First-attempt validation/admission refusal proves no creation occurred.
+            creationRequest = null;
+            document.querySelectorAll('#enrich-form input:not([type="file"]):not(#draft-confirm), #enrich-form select, #enrich-form textarea, .type-chip').forEach(control => { control.disabled = false; });
+          }
+          atlasso.toast((savedItem ? 'Item saved — photos need retry: ' : 'Failed to save: ') + error.message, 'error');
+          btn.disabled = false; btn.textContent = savedItem ? 'Retry photos for saved item' : 'Add reviewed item';
+          document.getElementById('draft-save-status').textContent = savedItem
+            ? 'Item already saved. Keep this page open: photos and local files are retained. Retry failed photo uploads, review again, then retry photos. This will not create another item.'
+            : 'Save failed. Your draft is retained.';
+        } finally { saveInProgress = false; }
+      }
+      document.addEventListener('DOMContentLoaded', () => {
+        // Every saved control invalidates a prior review. Mapped fields also become user-owned.
+        const fieldByElementId = Object.fromEntries(Object.entries(fields).map(([field, elementId]) => [elementId, field]));
+        const invalidateForEdit = event => {
+          if (event.target.type === 'file') return;
+          const field = fieldByElementId[event.target.id];
+          if (field) dispatch({ type: 'userEdit', field, value: event.target.value });
+          else dispatch({ type: 'unconfirm' });
+        };
+        document.querySelectorAll('#enrich-form input, #enrich-form select, #enrich-form textarea').forEach(control => {
+          control.addEventListener('input', invalidateForEdit);
+          control.addEventListener('change', invalidateForEdit);
+        });
+        document.querySelectorAll('.type-chip').forEach(chip => chip.addEventListener('click', () => dispatch({ type: 'unconfirm' })));
+        window.addEventListener('pagehide', () => {
+          photoResolutionController?.abort();
+          if (photoResolutionTimeout) clearTimeout(photoResolutionTimeout);
+          photoResolutionTimeout = null;
+          for (const { controller } of uploads.values()) controller.abort();
+          // Attachment recovery owns these stages after item creation. Do not discard them.
+          if (savedItem && !draft.finalized) return;
+          for (const stageId of DraftState.readyStageIds(draft)) {
+            fetch(window.atlassoUrl(`/api/enrich/staged/${encodeURIComponent(stageId)}`), { method: 'DELETE', keepalive: true }).catch(() => {});
+          }
+        });
+        document.getElementById('photo-input').addEventListener('change', event => { event.stopImmediatePropagation(); handleDraftFiles([...event.target.files]); }, true);
+        document.getElementById('photo-zone').addEventListener('drop', event => { event.stopImmediatePropagation(); handleDraftFiles([...event.dataTransfer.files]); }, true);
+        document.getElementById('snap-btn').addEventListener('click', async event => {
+          event.preventDefault();
+          if (captureInProgress) return;
+          const video = document.getElementById('capture-video');
+          if (!video.videoWidth || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || draft.photos.length >= 3) return;
+          captureInProgress = true;
+          const snapButton = event.currentTarget;
+          snapButton.disabled = true;
+          const flash = document.getElementById('capture-flash');
+          flash.style.opacity = '1';
+          setTimeout(() => { flash.style.opacity = '0'; }, 120);
+          const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+          canvas.getContext('2d').drawImage(video, 0, 0);
+          canvas.toBlob(blob => {
+            captureInProgress = false;
+            snapButton.disabled = draft.photos.length >= 3;
+            if (blob) handleDraftFiles([new File([blob], `snap-${id()}.jpg`, { type: 'image/jpeg' })]);
+            else atlasso.toast('Could not capture the camera frame. Try again.', 'error');
+          }, 'image/jpeg', 0.92);
+        });
+        window.handleFiles = handleDraftFiles;
+        const review = document.createElement('div'); review.className = 'form-section'; review.id = 'draft-review'; review.innerHTML = '<div class="form-section-title">Final review</div><label style="display:flex;gap:8px;align-items:flex-start;font-size:.85rem;color:var(--text-secondary)"><input id="draft-confirm" type="checkbox" style="margin-top:3px"> <span>I reviewed this draft. Verified fields come from a lookup; suggestions still need my confirmation.</span></label><p id="draft-save-status" style="font-size:.78rem;color:var(--text-muted);margin:8px 0 0"></p>';
+        document.getElementById('enrich-form').appendChild(review);
+        document.getElementById('draft-confirm').addEventListener('change', event => dispatch({ type: event.target.checked ? 'confirm' : 'unconfirm' }));
+        document.getElementById('save-btn').addEventListener('click', finalSave, true);
+        document.getElementById('save-btn').textContent = 'Add reviewed item';
+        if (prefillName) dispatch({ type: 'userEdit', field: 'name', value: prefillName });
+        if (barcode) startBarcodeResolution();
+        renderDraft();
+      });
+    })();
+  </script>
+</body>
+</html>

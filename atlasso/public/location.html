@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Location — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .loc-hero {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+    .loc-hero-placeholder {
+      width: 100%;
+      height: 120px;
+      background: var(--accent-dim);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .stock-item-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+    }
+    .stock-item-row:last-child { border-bottom: none; }
+    .stock-item-row:hover { opacity: 0.85; }
+    .stock-item-qty {
+      margin-left: auto;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 36px;
+      text-align: right;
+    }
+    .stock-item-qty.zero { color: var(--text-muted); }
+    .stock-item-qty.low  { color: var(--warning); }
+    .quick-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .quick-actions .btn { flex: 1; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <button onclick="history.back()" class="header-icon-btn" title="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h1 id="page-title">Location</h1>
+    <div class="header-actions">
+      <button class="header-icon-btn" id="edit-btn" title="Edit">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+      <button class="header-icon-btn" id="delete-btn" title="Delete" style="color:var(--danger)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-content" id="main-content">
+    <div class="loading-overlay"><div class="spinner"></div></div>
+  </main>
+
+  <!-- Edit modal -->
+  <div class="modal-overlay hidden" id="edit-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Edit Location</h2>
+        <button class="modal-close" id="edit-close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Name *</label>
+          <input class="form-input" id="edit-name" type="text" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location icon</label>
+          <label class="btn btn-ghost" style="cursor:pointer;width:100%">
+            <input type="file" accept="image/*" id="icon-upload" style="display:none">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            Upload Icon Photo
+          </label>
+          <p class="form-hint">Purple tint applied automatically.</p>
+        </div>
+        <div id="edit-error" class="hidden" style="color:var(--danger);font-size:0.875rem;margin-bottom:12px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="edit-cancel">Cancel</button>
+        <button class="btn btn-primary" id="edit-save">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav" role="navigation">
+    <a href="./" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+    <a href="locations.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+    <a href="scan.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Scan</span></a>
+    <a href="items.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Items</span></a>
+    <a href="shopping.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const locId = params.get('id');
+    if (!locId) window.location.href = window.atlassoUrl('/locations.html');
+
+    let loc = null;
+    let stockItems = [];
+
+    async function load() {
+      try {
+        [loc, stockItems] = await Promise.all([
+          api.get(`/api/locations/${locId}`),
+          api.get(`/api/stock?location_id=${locId}`),
+        ]);
+        render();
+      } catch (err) {
+        document.getElementById('main-content').innerHTML =
+          `<div class="empty-state"><p style="color:var(--danger)">${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function render() {
+      document.getElementById('page-title').textContent = loc.name;
+      const main = document.getElementById('main-content');
+
+      main.innerHTML = `
+        <!-- Location hero -->
+        ${loc.icon_url
+          ? `<img class="loc-hero" src="${atlasso.imageSrc(loc.icon_url)}" alt="${escapeHtml(loc.name)}">`
+          : `<div class="loc-hero-placeholder"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>`}
+
+        <!-- Breadcrumb -->
+        <div class="breadcrumbs mb-4">
+          <a href="${escapeHtml(window.atlassoUrl(`/locations.html`))}">Locations</a>
+          <span class="sep">›</span>
+          <span class="current">${escapeHtml(loc.space_name)}</span>
+          <span class="sep">›</span>
+          <span class="current">${escapeHtml(loc.name)}</span>
+          ${loc.atlasso_id ? `<span class="badge-id" style="margin-left:4px">${loc.atlasso_id}</span>` : ''}
+        </div>
+
+        <!-- Inherited geo from space -->
+        ${(loc.space_address || loc.space_latitude != null) ? `
+        <div class="card" style="margin-bottom:12px;padding:12px 16px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+            <div>
+              <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:2px">Space location</div>
+              ${loc.space_address ? `<div style="font-size:0.875rem">${escapeHtml(loc.space_address)}</div>` : ''}
+              ${loc.space_latitude != null && loc.space_longitude != null ? `<div style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px">${parseFloat(loc.space_latitude).toFixed(5)}, ${parseFloat(loc.space_longitude).toFixed(5)}</div>` : ''}
+            </div>
+            ${loc.space_latitude != null && loc.space_longitude != null ? `
+              <a href="https://maps.google.com/?q=${encodeURIComponent(loc.space_latitude)},${encodeURIComponent(loc.space_longitude)}" target="_blank" rel="noopener" class="btn btn-ghost" style="font-size:0.75rem;padding:6px 10px;flex-shrink:0">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                Maps
+              </a>` : ''}
+          </div>
+        </div>` : ''}
+
+        <!-- Quick actions -->
+        <div class="quick-actions">
+          <a class="btn btn-primary" href="${escapeHtml(window.atlassoUrl(`/scan.html?mode=check-in&locationId=${encodeURIComponent(loc.id)}`))}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            Check In
+          </a>
+          <a class="btn btn-secondary" href="${escapeHtml(window.atlassoUrl(`/scan.html?mode=check-out&locationId=${encodeURIComponent(loc.id)}`))}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            Check Out
+          </a>
+        </div>
+
+        <!-- Items in this location -->
+        <div class="section-title">Items Here (${stockItems.length})</div>
+        <div class="card">
+          ${stockItems.length ? stockItems.map(s => {
+            const qty = parseInt(s.quantity, 10) || 0;
+            const isLow = s.restock_threshold != null && qty <= s.restock_threshold;
+            const thumb = s.item_image_url
+              ? `<img src="${atlasso.imageSrc(s.item_image_url)}" style="width:36px;height:36px;border-radius:var(--radius-sm);object-fit:cover;flex-shrink:0">`
+              : `<div class="item-icon" style="width:36px;height:36px;flex-shrink:0">${itemTypeIcon(s.item_type || 'consumable')}</div>`;
+            return `
+              <a class="stock-item-row" href="${escapeHtml(window.atlassoUrl(`/item.html?id=${encodeURIComponent(s.item_id)}`))}">
+                ${thumb}
+                <div class="item-info" style="flex:1;min-width:0">
+                  <div class="name">${escapeHtml(s.item_name)}</div>
+                  ${s.atlasso_id ? `<div class="detail"><span class="badge-id" style="font-size:0.65rem">${s.atlasso_id}</span></div>` : ''}
+                </div>
+                <span class="stock-item-qty ${qty === 0 ? 'zero' : isLow ? 'low' : ''}">${qty}</span>
+              </a>`;
+          }).join('') : '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">Nothing stocked here yet.</p>'}
+        </div>
+
+        <!-- Label -->
+        ${loc.atlasso_id ? `
+          <div class="section-title">Location Label</div>
+          <div class="card flex items-center gap-3">
+            <img src="${escapeHtml(window.atlassoUrl(`/api/labels/${encodeURIComponent(loc.atlasso_id)}?text=${encodeURIComponent(loc.name.slice(0, 20))}`))}" alt="barcode" style="height:64px;background:#fff;border-radius:4px;padding:4px;">
+            <div>
+              <p style="font-size:0.875rem;margin:0 0 8px">${loc.atlasso_id}</p>
+              <a class="btn btn-ghost" href="${escapeHtml(window.atlassoUrl(`/api/labels/${encodeURIComponent(loc.atlasso_id)}?text=${encodeURIComponent(loc.name.slice(0, 20))}`))}" download="${escapeHtml(loc.atlasso_id)}.png" style="font-size:0.8rem;padding:8px 12px">Download PNG</a>
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    // ─── Edit modal ────────────────────────────────────────────────────────────
+    document.getElementById('edit-btn').addEventListener('click', () => {
+      document.getElementById('edit-name').value = loc.name;
+      openModal('edit-modal');
+    });
+    document.getElementById('edit-close').addEventListener('click', () => closeModal('edit-modal'));
+    document.getElementById('edit-cancel').addEventListener('click', () => closeModal('edit-modal'));
+
+    document.getElementById('icon-upload').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append('photo', file);
+      try {
+        const resp = await fetch(window.atlassoUrl(`/api/locations/${locId}/icon`), { method: 'POST', body: formData });
+        if (!resp.ok) throw new Error(await resp.text());
+        const data = await resp.json();
+        toast('Icon updated', 'success');
+        loc.icon_url = data.icon_url;
+        render();
+        closeModal('edit-modal');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    document.getElementById('edit-save').addEventListener('click', async () => {
+      const btn = document.getElementById('edit-save');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      const name = document.getElementById('edit-name').value.trim();
+      if (!name) {
+        document.getElementById('edit-error').textContent = 'Name is required';
+        document.getElementById('edit-error').classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'Save Changes';
+        return;
+      }
+      try {
+        loc = await api.put(`/api/locations/${locId}`, { name });
+        closeModal('edit-modal');
+        toast('Saved', 'success');
+        render();
+      } catch (err) {
+        document.getElementById('edit-error').textContent = err.message;
+        document.getElementById('edit-error').classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'Save Changes';
+      }
+    });
+
+    // ─── Delete ────────────────────────────────────────────────────────────────
+    document.getElementById('delete-btn').addEventListener('click', async () => {
+      const count = stockItems.length;
+      const msg = count > 0
+        ? `Delete "${loc.name}"? It has ${count} item(s) stocked here. Stock records will also be deleted.`
+        : `Delete "${loc.name}"?`;
+      if (!confirm(msg)) return;
+      try {
+        await api.delete(`/api/locations/${locId}`);
+        toast('Location deleted', 'info');
+        window.location.href = window.atlassoUrl('/locations.html');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    load();
+  </script>
+</body>
+</html>

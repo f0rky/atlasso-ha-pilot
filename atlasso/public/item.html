@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Item — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <!-- iOSWebBLE: polyfills navigator.bluetooth in Safari on iOS via extension -->
+  <script src="https://ioswebble.com/webble.js"></script>
+  <!-- niimbluelib UMD bundle (pinned: 0.0.1-alpha.38) -->
+  <script src="vendor/niimbluelib.min.js"></script>
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .hero-photo {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      background: var(--bg-card);
+    }
+    .hero-placeholder {
+      width: 100%;
+      aspect-ratio: 4/3;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      background: var(--accent-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+    .hero-placeholder svg { width: 56px; height: 56px; }
+
+    .photo-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 16px;
+      padding-bottom: 4px;
+    }
+    .photo-strip::-webkit-scrollbar { display: none; }
+    .photo-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.15s;
+    }
+    .photo-thumb.active { border-color: var(--accent); }
+    .photo-thumb-add {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-sm);
+      border: 2px dashed var(--border);
+      background: var(--bg-input);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { color: var(--text-secondary); font-size: 0.8125rem; }
+    .detail-value { text-align: right; max-width: 60%; word-break: break-word; }
+
+    .stock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .stock-row:last-child { border-bottom: none; }
+    .stock-loc-name { font-weight: 500; font-size: 0.9rem; }
+    .stock-qty {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 40px;
+      text-align: center;
+    }
+    .stock-actions-mini {
+      display: flex;
+      gap: 6px;
+    }
+    .stock-mini-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stock-mini-btn.in  { color: var(--success); border-color: rgba(34,197,94,0.3); }
+    .stock-mini-btn.out { color: var(--danger);  border-color: rgba(239,68,68,0.3); }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 85dvh;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #fff;
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
+
+    /* iOS BLE prompt */
+    .ios-ble-prompt {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-top: 8px;
+      background: var(--bg-card);
+      font-size: 0.85rem;
+    }
+    .ios-ble-prompt p { margin: 0 0 10px; color: var(--text-secondary); line-height: 1.4; }
+    .ios-ble-prompt strong { color: var(--text-primary); }
+
+    /* BLE print button state */
+    #ble-print-btn[data-state="printing"] { opacity: 0.65; cursor: default; }
+    #ble-print-btn[data-state="printing"]:after { content: ' …'; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <button onclick="history.back()" class="header-icon-btn" title="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h1 id="page-title">Item</h1>
+    <div class="header-actions">
+      <button class="header-icon-btn" id="edit-btn" title="Edit">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+      <button class="header-icon-btn" id="delete-btn" title="Delete" style="color:var(--danger)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-content" id="main-content">
+    <div class="loading-overlay"><div class="spinner"></div></div>
+  </main>
+
+  <!-- Lightbox -->
+  <div class="lightbox hidden" id="lightbox">
+    <button class="lightbox-close" id="lightbox-close">×</button>
+    <img id="lightbox-img" src="" alt="">
+  </div>
+
+  <!-- Edit modal -->
+  <div class="modal-overlay hidden" id="edit-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Edit Item</h2>
+        <button class="modal-close" id="edit-close">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-form">
+          <div class="form-group">
+            <label class="form-label">Name *</label>
+            <input class="form-input" id="edit-name" type="text" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Brand</label>
+              <input class="form-input" id="edit-brand" type="text">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <input class="form-input" id="edit-category" type="text">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Barcode</label>
+            <input class="form-input" id="edit-barcode" type="text">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Restock threshold</label>
+            <input class="form-input" id="edit-restock" type="number" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notes</label>
+            <textarea class="form-textarea" id="edit-description"></textarea>
+          </div>
+          <div id="edit-error" class="hidden" style="color:var(--danger);font-size:0.875rem;margin-bottom:12px;"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="edit-cancel">Cancel</button>
+        <button class="btn btn-primary" id="edit-save">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stock action modal -->
+  <div class="modal-overlay hidden" id="stock-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="stock-modal-title">Check In</h2>
+        <button class="modal-close" id="stock-close">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="stock-location-name" style="color:var(--text-secondary);font-size:0.875rem;margin-bottom:16px;"></p>
+        <div class="form-group">
+          <label class="form-label">Quantity</label>
+          <div class="qty-control" style="width:fit-content">
+            <button class="qty-btn" id="stock-dec">−</button>
+            <div class="qty-display" id="stock-qty-val">1</div>
+            <button class="qty-btn" id="stock-inc">+</button>
+          </div>
+        </div>
+        <div id="stock-error" class="hidden" style="color:var(--danger);font-size:0.875rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="stock-cancel">Cancel</button>
+        <button class="btn btn-primary" id="stock-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plant Details modal -->
+  <div class="modal-overlay hidden" id="plant-details-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Plant Details</h2>
+        <button class="modal-close" onclick="closeModal('plant-details-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Species</label>
+            <input class="form-input" id="pd-species" type="text">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Genus</label>
+            <input class="form-input" id="pd-genus" type="text">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Plant type</label>
+            <input class="form-input" id="pd-plant-type" type="text" placeholder="tree, shrub, fern…">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Environment</label>
+            <select class="form-select" id="pd-environment">
+              <option value="">—</option>
+              <option value="indoor">Indoor</option>
+              <option value="outdoor">Outdoor</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Growing medium</label>
+            <input class="form-input" id="pd-growing-medium" type="text" placeholder="soil, coco, hydro…">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Origin</label>
+            <input class="form-input" id="pd-origin" type="text">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Generation #</label>
+            <input class="form-input" id="pd-generation" type="number" min="0" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Acquired date</label>
+            <input class="form-input" id="pd-acquired" type="date">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('plant-details-modal')">Cancel</button>
+        <button class="btn btn-primary" id="pd-save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plant Care modal -->
+  <div class="modal-overlay hidden" id="plant-care-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Care Notes</h2>
+        <button class="modal-close" onclick="closeModal('plant-care-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Climate requirements</label>
+          <input class="form-input" id="pi-climate" type="text">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Seasonal behaviour</label>
+          <input class="form-input" id="pi-seasonal" type="text" placeholder="fruiting, flowering windows…">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Scent</label>
+            <input class="form-input" id="pi-scent" type="text">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Colour</label>
+            <input class="form-input" id="pi-colour" type="text">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Visual characteristics</label>
+          <input class="form-input" id="pi-visual" type="text">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Care notes</label>
+          <textarea class="form-textarea" id="pi-care-notes" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('plant-care-modal')">Cancel</button>
+        <button class="btn btn-primary" id="pi-save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plant Date modal -->
+  <div class="modal-overlay hidden" id="plant-date-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Notable Date</h2>
+        <button class="modal-close" onclick="closeModal('plant-date-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Date type *</label>
+          <input class="form-input" id="date-type-input" type="text" placeholder="germinated, repotted, first flower…">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date *</label>
+          <input class="form-input" id="date-date-input" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <input class="form-input" id="date-notes-input" type="text">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('plant-date-modal')">Cancel</button>
+        <button class="btn btn-primary" id="date-save-btn">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plant Feeding modal -->
+  <div class="modal-overlay hidden" id="plant-feeding-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Log Feeding</h2>
+        <button class="modal-close" onclick="closeModal('plant-feeding-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Date *</label>
+          <input class="form-input" id="feed-date-input" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nutrient</label>
+          <select class="form-select" id="feed-nutrient-sel">
+            <option value="">— None —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quantity / dose</label>
+          <input class="form-input" id="feed-qty-input" type="text" placeholder="e.g. 5ml per litre">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea class="form-textarea" id="feed-notes-input" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('plant-feeding-modal')">Cancel</button>
+        <button class="btn btn-primary" id="feed-save-btn">Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Parent modal -->
+  <div class="modal-overlay hidden" id="plant-parent-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Parent</h2>
+        <button class="modal-close" onclick="closeModal('plant-parent-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Role *</label>
+          <select class="form-select" id="parent-role-sel">
+            <option value="mother">Mother</option>
+            <option value="father">Father</option>
+            <option value="clone source">Clone Source</option>
+            <option value="donor">Donor</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Link to item (optional)</label>
+          <select class="form-select" id="parent-item-sel">
+            <option value="">— None —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Name (if not linked)</label>
+          <input class="form-input" id="parent-name-input" type="text" placeholder="Free-text name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Species</label>
+          <input class="form-input" id="parent-species-input" type="text">
+        </div>
+        <div id="parent-error" class="hidden" style="color:var(--danger);font-size:0.875rem"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('plant-parent-modal')">Cancel</button>
+        <button class="btn btn-primary" id="parent-save-btn">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Pollination modal -->
+  <div class="modal-overlay hidden" id="plant-pollination-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Log Pollination</h2>
+        <button class="modal-close" onclick="closeModal('plant-pollination-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input class="form-input" id="pol-date" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pollinator plant</label>
+          <select class="form-select" id="pol-pollinator-sel">
+            <option value="">— None / unknown —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Receiver plant</label>
+          <select class="form-select" id="pol-receiver-sel">
+            <option value="">— None / unknown —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Offspring plant (if known)</label>
+          <select class="form-select" id="pol-offspring-sel">
+            <option value="">— None —</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:10px">
+          <input type="checkbox" id="pol-open" style="width:16px;height:16px;flex-shrink:0">
+          <label for="pol-open" style="font-size:0.875rem;cursor:pointer">Open / natural pollination</label>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea class="form-textarea" id="pol-notes" rows="2"></textarea>
+        </div>
+        <div id="pol-error" class="hidden" style="color:var(--danger);font-size:0.875rem"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('plant-pollination-modal')">Cancel</button>
+        <button class="btn btn-primary" id="pol-save-btn">Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav" role="navigation">
+    <a href="./" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+    <a href="locations.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+    <a href="scan.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Scan</span></a>
+    <a href="items.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Items</span></a>
+    <a href="shopping.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script src="niimprint.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const itemId = params.get('id');
+
+    if (!itemId) window.location.href = window.atlassoUrl('/items.html');
+
+    let item = null;
+    let stockModalMeta = { action: 'check-in', locationId: null, locationName: '' };
+    let stockQty = 1;
+
+    async function load() {
+      try {
+        item = await api.get(`/api/items/${itemId}`);
+        render();
+      } catch (err) {
+        document.getElementById('main-content').innerHTML =
+          `<div class="empty-state"><p style="color:var(--danger)">${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function render() {
+      document.getElementById('page-title').textContent = item.name;
+      const main = document.getElementById('main-content');
+      const photos = item.photos || [];
+      const stock  = item.stock  || [];
+
+      const heroUrl = atlasso.safeImageUrl(photos[0]?.filename) || atlasso.safeImageUrl(item.image_url);
+
+      main.innerHTML = `
+        <!-- Hero -->
+        ${heroUrl
+          ? `<img class="hero-photo" id="hero-img" src="${atlasso.imageSrc(heroUrl)}" alt="${escapeHtml(item.name)}">`
+          : `<div class="hero-placeholder">${itemTypeIcon(item.type)}</div>`}
+
+        <!-- Photo strip -->
+        ${photos.length > 0 ? `
+          <div class="photo-strip" id="photo-strip">
+            ${photos.map((p, i) => `
+              <img class="photo-thumb ${i === 0 ? 'active' : ''}" src="${atlasso.imageSrc(p.filename)}" data-idx="${i}" alt="">
+            `).join('')}
+            <label class="photo-thumb-add" title="Add photo">
+              <input type="file" accept="image/*" multiple style="display:none" id="photo-upload">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </label>
+          </div>
+        ` : `
+          <div style="text-align:center;margin-bottom:16px">
+            <label class="btn btn-ghost" style="cursor:pointer">
+              <input type="file" accept="image/*" multiple style="display:none" id="photo-upload">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Photo
+            </label>
+          </div>
+        `}
+
+        <!-- Identifiers -->
+        <div class="flex items-center gap-2 mb-4" style="flex-wrap:wrap">
+          <span class="badge ${item.type === 'asset' ? 'badge-accent' : item.type === 'plant' ? 'badge-success' : 'badge-muted'}">${item.type}</span>
+          ${item.atlasso_id ? `<span class="badge-id">${item.atlasso_id}</span>` : ''}
+          ${item.barcode ? `<span class="badge-id" style="color:var(--text-muted)">${escapeHtml(item.barcode)}</span>` : ''}
+        </div>
+
+        <!-- Details -->
+        <div class="card">
+          ${row('Brand', item.brand)}
+          ${row('Category', item.category)}
+          ${row('Description', item.description)}
+          ${item.type !== 'asset' ? row('Restock at', item.restock_threshold != null ? `≤ ${item.restock_threshold}` : null) : ''}
+          ${item.type === 'asset' ? row('Serial', item.serial_number) : ''}
+          ${item.type === 'asset' ? row('Condition', item.condition) : ''}
+          ${row('Added', relativeTime(item.created_at))}
+        </div>
+
+        <!-- Stock -->
+        <div class="section-title">In Stock</div>
+        <div class="card" id="stock-section">
+          ${stock.length ? stock.map(s => `
+            <div class="stock-row" data-loc-id="${escapeHtml(s.location_id)}" data-loc-name="${escapeHtml(s.location_name)}">
+              <div>
+                <div class="stock-loc-name">${escapeHtml(s.location_name)}</div>
+                <div class="card-meta">${escapeHtml(s.space_name)}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="stock-qty">${s.quantity}</span>
+                <div class="stock-actions-mini">
+                  <button class="stock-mini-btn in" data-action="check-in" title="Check In">+</button>
+                  <button class="stock-mini-btn out" data-action="check-out" title="Check Out">−</button>
+                </div>
+              </div>
+            </div>
+          `).join('') : '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">Not stocked anywhere yet.</p>'}
+        </div>
+
+        <!-- Quick check-in to new location -->
+        <div class="card" style="margin-bottom:16px">
+          <p class="section-title" style="margin-top:0">Add to Location</p>
+          <div class="flex gap-2">
+            <select class="form-select" id="new-location-sel" style="flex:1">
+              <option value="">— Select location —</option>
+            </select>
+            <button class="btn btn-success" id="new-checkin-btn" style="flex-shrink:0;padding:0 16px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Label -->
+        ${item.atlasso_id ? `
+          <div class="section-title">Label</div>
+          <div class="card flex items-center gap-3">
+            <img src="${escapeHtml(window.atlassoUrl(`/api/labels/${encodeURIComponent(item.atlasso_id)}?text=${encodeURIComponent(item.name.slice(0, 20))}`))}" alt="barcode" style="height:64px;background:#fff;border-radius:4px;padding:4px;">
+            <div style="flex:1">
+              <p style="font-size:0.875rem;margin:0 0 8px">${item.atlasso_id}</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <a class="btn btn-ghost" href="${escapeHtml(window.atlassoUrl(`/api/labels/${encodeURIComponent(item.atlasso_id)}?text=${encodeURIComponent(item.name.slice(0, 20))}`))}" download="${escapeHtml(item.atlasso_id)}.png" style="font-size:0.8rem;padding:8px 12px">Download PNG</a>
+                <!-- BLE direct print (shown when navigator.bluetooth is available) -->
+                <button class="btn btn-ghost" id="ble-print-btn" style="font-size:0.8rem;padding:8px 12px;display:none">🖨 Print</button>
+                <!-- NiimBridge fallback (shown only if localhost bridge is running) -->
+                <button class="btn btn-ghost" id="niim-print-btn" style="font-size:0.8rem;padding:8px 12px;display:none">🖨 Print</button>
+              </div>
+              <!-- iOS: shown when Safari + no navigator.bluetooth -->
+              <div id="ios-ble-prompt" class="ios-ble-prompt" style="display:none">
+                <p><strong>Print directly from iPhone</strong><br>Install the free <strong>iOSWebBLE</strong> Safari extension to print to your Niimbot D110 without any bridge app.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <a class="btn btn-accent" href="https://apps.apple.com/app/ioswebble/id1594031941" target="_blank" rel="noopener" style="font-size:0.8rem;padding:8px 12px">Get iOSWebBLE on App Store</a>
+                  <button class="btn btn-ghost" id="ios-ble-recheck" style="font-size:0.8rem;padding:8px 12px">Recheck</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Plant module (only for plant-type items) -->
+        ${item.type === 'plant' ? `
+          <div class="section-title">Plant Details</div>
+          <div class="card" id="plant-details-section">
+            <div class="loading-overlay" style="min-height:48px"><div class="spinner"></div></div>
+          </div>
+
+          <div class="section-title" style="display:flex;align-items:center;justify-content:space-between">
+            <span>Care Notes</span>
+            <button class="btn btn-ghost" id="edit-care-btn" style="font-size:0.8rem;padding:4px 10px">Edit</button>
+          </div>
+          <div class="card" id="plant-info-section">
+            <div class="loading-overlay" style="min-height:48px"><div class="spinner"></div></div>
+          </div>
+
+          <div class="section-title" style="display:flex;align-items:center;justify-content:space-between">
+            <span>Notable Dates</span>
+            <button class="btn btn-ghost" id="add-date-btn" style="font-size:0.8rem;padding:4px 10px">+ Add</button>
+          </div>
+          <div class="card" id="plant-dates-section">
+            <div class="loading-overlay" style="min-height:48px"><div class="spinner"></div></div>
+          </div>
+
+          <div class="section-title" style="display:flex;align-items:center;justify-content:space-between">
+            <span>Feeding Log</span>
+            <div style="display:flex;gap:6px">
+              <a href="${escapeHtml(window.atlassoUrl(`/nutrients.html`))}" class="btn btn-ghost" style="font-size:0.75rem;padding:4px 10px;height:28px">Nutrients</a>
+              <button class="btn btn-ghost" id="add-feeding-btn" style="font-size:0.8rem;padding:4px 10px">+ Log Feed</button>
+            </div>
+          </div>
+          <div class="card" id="feeding-section">
+            <div class="loading-overlay" style="min-height:48px"><div class="spinner"></div></div>
+          </div>
+
+          <div class="section-title" style="display:flex;align-items:center;justify-content:space-between">
+            <span>Parents</span>
+            <button class="btn btn-ghost" id="add-parent-btn" style="font-size:0.8rem;padding:4px 10px">+ Add</button>
+          </div>
+          <div class="card" id="parents-section">
+            <div class="loading-overlay" style="min-height:48px"><div class="spinner"></div></div>
+          </div>
+
+          <div class="section-title" style="display:flex;align-items:center;justify-content:space-between">
+            <span>Pollination</span>
+            <button class="btn btn-ghost" id="add-pollination-btn" style="font-size:0.8rem;padding:4px 10px">+ Log</button>
+          </div>
+          <div class="card" id="pollination-section">
+            <div class="loading-overlay" style="min-height:48px"><div class="spinner"></div></div>
+          </div>
+        ` : ''}
+
+        <!-- Movement history -->
+        <div class="section-title">History</div>
+        <div class="card" id="history-section">
+          <div class="loading-overlay" style="min-height:60px"><div class="spinner"></div></div>
+        </div>
+      `;
+
+      // Load locations for new-location selector
+      api.get('/api/locations').then(locs => {
+        const sel = document.getElementById('new-location-sel');
+        if (!sel) return;
+        sel.innerHTML = '<option value="">— Select location —</option>' +
+          locs.map(l => `<option value="${l.id}">${escapeHtml(l.name)} (${escapeHtml(l.space_name)})</option>`).join('');
+      });
+
+      document.getElementById('new-checkin-btn')?.addEventListener('click', async () => {
+        const locId = document.getElementById('new-location-sel').value;
+        if (!locId) return;
+        try {
+          await api.post('/api/stock/check-in', { item_id: item.id, location_id: locId, quantity: 1 });
+          toast('Checked in', 'success');
+          item = await api.get(`/api/items/${itemId}`);
+          render();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      // Photo strip interactivity
+      document.querySelectorAll('.photo-thumb').forEach(thumb => {
+        thumb.addEventListener('click', () => {
+          document.querySelectorAll('.photo-thumb').forEach(t => t.classList.remove('active'));
+          thumb.classList.add('active');
+          const heroImg = document.getElementById('hero-img');
+          if (heroImg) heroImg.src = thumb.src;
+        });
+        thumb.addEventListener('dblclick', () => {
+          document.getElementById('lightbox-img').src = thumb.src;
+          document.getElementById('lightbox').classList.remove('hidden');
+        });
+      });
+
+      // Photo upload
+      document.getElementById('photo-upload')?.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files);
+        if (!files.length) return;
+        const formData = new FormData();
+        files.forEach(f => formData.append('photos', f));
+        try {
+          const resp = await fetch(window.atlassoUrl(`/api/items/${item.id}/photos`), { method: 'POST', body: formData });
+          if (!resp.ok) throw new Error(await resp.text());
+          toast('Photos added', 'success');
+          item = await api.get(`/api/items/${itemId}`);
+          render();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+
+      // Stock row quick actions
+      document.querySelectorAll('#stock-section .stock-mini-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const row = btn.closest('.stock-row');
+          openStockModal(btn.dataset.action, row.dataset.locId, row.dataset.locName);
+        });
+      });
+
+      // Load history
+      api.get(`/api/movements?item_id=${item.id}&limit=20`).then(movements => {
+        const h = document.getElementById('history-section');
+        if (!h) return;
+        if (!movements.length) {
+          h.innerHTML = '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No movements yet.</p>';
+          return;
+        }
+        h.innerHTML = movements.map(m => `
+          <div class="activity-item">
+            <div class="activity-icon ${m.action}">${atlasso.actionIcon(m.action)}</div>
+            <div class="activity-content">
+              <div class="activity-title">${m.action}${m.to_location_name ? ` → ${escapeHtml(m.to_location_name)}` : ''}${m.from_location_name ? ` from ${escapeHtml(m.from_location_name)}` : ''}</div>
+              <div class="activity-meta">${m.actor_name ? escapeHtml(m.actor_name) + ' · ' : ''}×${m.quantity} · ${relativeTime(m.created_at)}</div>
+            </div>
+          </div>
+        `).join('');
+      });
+
+      // ── Plant module ───────────────────────────────────────────────────────
+      if (item.type === 'plant') {
+        loadPlantDetails();
+        loadPlantInfo();
+        loadPlantDates();
+        loadFeedings();
+        loadParents();
+        loadPollination();
+
+        document.getElementById('edit-care-btn')?.addEventListener('click', openCareModal);
+        document.getElementById('add-date-btn')?.addEventListener('click', () => openDateModal());
+        document.getElementById('add-feeding-btn')?.addEventListener('click', openFeedingModal);
+        document.getElementById('add-parent-btn')?.addEventListener('click', openParentModal);
+        document.getElementById('add-pollination-btn')?.addEventListener('click', openPollinationModal);
+      }
+
+      // ── Print buttons: BLE direct (primary) + NiimBridge fallback ──────────
+      if (item.atlasso_id) {
+        initPrintButtons(item.atlasso_id, item.name);
+      }
+    }
+
+    // ─── Plant helpers ─────────────────────────────────────────────────────────
+    async function loadPlantDetails() {
+      const details = item.plant_details || await api.get(`/api/items/${item.id}/plant-details`).catch(() => null);
+      const el = document.getElementById('plant-details-section');
+      if (!el) return;
+      if (!details) {
+        el.innerHTML = `<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No plant details yet.</p>
+          <button class="btn btn-ghost" style="margin-top:8px;font-size:0.8rem" onclick="openPlantDetailsModal()">+ Add Details</button>`;
+      } else {
+        el.innerHTML = `
+          ${detailRow('Species', details.species)}
+          ${detailRow('Genus', details.genus)}
+          ${detailRow('Plant type', details.plant_type)}
+          ${detailRow('Environment', details.environment)}
+          ${detailRow('Growing medium', details.growing_medium)}
+          ${detailRow('Origin', details.origin)}
+          ${detailRow('Generation', details.generation_number != null ? `Gen ${details.generation_number}` : null)}
+          ${detailRow('Acquired', details.acquired_date)}
+          <div style="text-align:right;margin-top:8px">
+            <button class="btn btn-ghost" style="font-size:0.8rem" onclick="openPlantDetailsModal()">Edit</button>
+          </div>
+        `;
+        if (!el.querySelector('.detail-row')) {
+          el.innerHTML = `<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No plant details yet.</p>
+            <button class="btn btn-ghost" style="margin-top:8px;font-size:0.8rem" onclick="openPlantDetailsModal()">+ Add Details</button>`;
+        }
+      }
+    }
+
+    async function loadPlantInfo() {
+      const info = item.plant_info || await api.get(`/api/items/${item.id}/plant-info`).catch(() => null);
+      const el = document.getElementById('plant-info-section');
+      if (!el) return;
+      if (!info) {
+        el.innerHTML = '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No care notes yet.</p>';
+        return;
+      }
+      const fields = [
+        ['Climate', info.climate_requirements],
+        ['Seasonal behaviour', info.seasonal_behaviour],
+        ['Scent', info.scent],
+        ['Colour', info.colour],
+        ['Visual characteristics', info.visual_characteristics],
+        ['Care notes', info.care_notes],
+      ].filter(([, v]) => v);
+      el.innerHTML = fields.length
+        ? fields.map(([l, v]) => detailRow(l, v)).join('')
+        : '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No care notes yet.</p>';
+    }
+
+    async function loadPlantDates() {
+      const dates = await api.get(`/api/items/${item.id}/plant-dates`).catch(() => []);
+      const el = document.getElementById('plant-dates-section');
+      if (!el) return;
+      if (!dates.length) {
+        el.innerHTML = '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No notable dates.</p>';
+        return;
+      }
+      el.innerHTML = dates.map(d => `
+        <div class="detail-row" data-date-id="${d.id}">
+          <span class="detail-label">${escapeHtml(d.date_type)}</span>
+          <span class="detail-value" style="display:flex;align-items:center;gap:8px">
+            ${escapeHtml(d.date)}
+            ${d.notes ? `<span style="color:var(--text-muted);font-size:0.8rem">${escapeHtml(d.notes)}</span>` : ''}
+            <button class="btn btn-ghost" style="padding:2px 8px;font-size:0.75rem;color:var(--danger)"
+              onclick="deleteDate('${d.id}')">×</button>
+          </span>
+        </div>
+      `).join('');
+    }
+
+    async function loadFeedings() {
+      const feedings = await api.get(`/api/items/${item.id}/feedings`).catch(() => []);
+      const el = document.getElementById('feeding-section');
+      if (!el) return;
+      if (!feedings.length) {
+        el.innerHTML = '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No feedings logged yet.</p>';
+        return;
+      }
+      el.innerHTML = feedings.map(f => `
+        <div class="detail-row">
+          <span class="detail-label">
+            ${escapeHtml(f.fed_date)}
+            ${f.nutrient_name ? `<br><span style="font-size:0.75rem">${escapeHtml(f.nutrient_name)}</span>` : ''}
+          </span>
+          <span class="detail-value" style="display:flex;align-items:center;gap:8px">
+            ${f.quantity ? escapeHtml(f.quantity) : ''}
+            ${f.notes ? `<span style="color:var(--text-muted);font-size:0.8rem">${escapeHtml(f.notes)}</span>` : ''}
+            <button class="btn btn-ghost" style="padding:2px 8px;font-size:0.75rem;color:var(--danger)"
+              onclick="deleteFeeding('${f.id}')">×</button>
+          </span>
+        </div>
+      `).join('');
+    }
+
+    async function deleteDate(dateId) {
+      if (!confirm('Remove this date?')) return;
+      try {
+        await api.delete(`/api/items/${item.id}/plant-dates/${dateId}`);
+        loadPlantDates();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    async function deleteFeeding(feedingId) {
+      if (!confirm('Remove this feeding entry?')) return;
+      try {
+        await api.delete(`/api/feedings/${feedingId}`);
+        loadFeedings();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    // ─── Plant Parents ─────────────────────────────────────────────────────────
+    async function loadParents() {
+      const parents = await api.get(`/api/items/${item.id}/parents`).catch(() => []);
+      const el = document.getElementById('parents-section');
+      if (!el) return;
+      if (!parents.length) {
+        el.innerHTML = '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No parents recorded.</p>';
+        return;
+      }
+      el.innerHTML = parents.map(p => `
+        <div class="detail-row">
+          <span class="detail-label" style="text-transform:capitalize">${escapeHtml(p.parent_role)}</span>
+          <span class="detail-value" style="display:flex;align-items:center;gap:8px">
+            ${p.parent_item_name
+              ? `<a href="${escapeHtml(window.atlassoUrl(`/item.html?id=${encodeURIComponent(p.parent_item_id)}`))}" style="color:var(--accent)">${escapeHtml(p.parent_item_name)}</a>`
+              : escapeHtml(p.parent_name || p.parent_species || '—')}
+            <button class="btn btn-ghost" style="padding:2px 8px;font-size:0.75rem;color:var(--danger)"
+              onclick="deleteParent('${p.id}')">×</button>
+          </span>
+        </div>
+      `).join('');
+    }
+
+    async function deleteParent(parentId) {
+      if (!confirm('Remove this parent entry?')) return;
+      try {
+        await api.delete(`/api/items/${item.id}/parents/${parentId}`);
+        loadParents();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function openParentModal() {
+      document.getElementById('parent-role-sel').value = 'mother';
+      document.getElementById('parent-name-input').value = '';
+      document.getElementById('parent-species-input').value = '';
+      document.getElementById('parent-item-sel').value = '';
+      document.getElementById('parent-error').classList.add('hidden');
+      // Populate plant items for linking
+      api.get('/api/items?type=plant').catch(() => api.get('/api/items')).then(items => {
+        const sel = document.getElementById('parent-item-sel');
+        sel.innerHTML = '<option value="">— None —</option>' +
+          items.filter(i => i.id !== item.id && i.type === 'plant')
+            .map(i => `<option value="${i.id}">${escapeHtml(i.name)}${i.atlasso_id ? ' · ' + i.atlasso_id : ''}</option>`)
+            .join('');
+      }).catch(() => {});
+      openModal('plant-parent-modal');
+    }
+
+    document.getElementById('parent-save-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('parent-save-btn');
+      const errEl = document.getElementById('parent-error');
+      btn.disabled = true;
+      errEl.classList.add('hidden');
+      try {
+        await api.post(`/api/items/${item.id}/parents`, {
+          parent_role:    document.getElementById('parent-role-sel').value,
+          parent_item_id: document.getElementById('parent-item-sel').value || null,
+          parent_name:    document.getElementById('parent-name-input').value.trim() || null,
+          parent_species: document.getElementById('parent-species-input').value.trim() || null,
+        });
+        closeModal('plant-parent-modal');
+        toast('Parent added', 'success');
+        loadParents();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally { btn.disabled = false; }
+    });
+
+    // ─── Pollination ───────────────────────────────────────────────────────────
+    async function loadPollination() {
+      const events = await api.get(`/api/items/${item.id}/pollination`).catch(() => []);
+      const el = document.getElementById('pollination-section');
+      if (!el) return;
+      if (!events.length) {
+        el.innerHTML = '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No pollination events.</p>';
+        return;
+      }
+      el.innerHTML = events.map(e => `
+        <div class="detail-row">
+          <span class="detail-label">${e.pollination_date ? escapeHtml(e.pollination_date) : 'Unknown date'}</span>
+          <span class="detail-value" style="font-size:0.8125rem">
+            ${e.pollinator_name ? `<span style="color:var(--accent)">♂ ${escapeHtml(e.pollinator_name)}</span>` : ''}
+            ${e.receiver_name ? ` × <span style="color:var(--accent)">♀ ${escapeHtml(e.receiver_name)}</span>` : ''}
+            ${e.open_pollination ? ' <span style="color:var(--text-muted)">(open)</span>' : ''}
+            ${e.offspring_name ? `<br><span style="color:var(--text-muted);font-size:0.75rem">→ ${escapeHtml(e.offspring_name)}</span>` : ''}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function openPollinationModal() {
+      document.getElementById('pol-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('pol-open').checked = false;
+      document.getElementById('pol-notes').value = '';
+      document.getElementById('pol-error').classList.add('hidden');
+      // Populate plant selectors
+      api.get('/api/items').catch(() => []).then(items => {
+        const plants = items.filter(i => i.type === 'plant');
+        const opts = '<option value="">— None / unknown —</option>' +
+          plants.map(i => `<option value="${i.id}">${escapeHtml(i.name)}</option>`).join('');
+        ['pol-pollinator-sel', 'pol-receiver-sel', 'pol-offspring-sel'].forEach(id => {
+          const sel = document.getElementById(id);
+          if (sel) { sel.innerHTML = opts; if (id !== 'pol-offspring-sel') sel.value = item.id; }
+        });
+        document.getElementById('pol-offspring-sel').innerHTML =
+          '<option value="">— None —</option>' +
+          plants.map(i => `<option value="${i.id}">${escapeHtml(i.name)}</option>`).join('');
+      });
+      openModal('plant-pollination-modal');
+    }
+
+    document.getElementById('pol-save-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('pol-save-btn');
+      const errEl = document.getElementById('pol-error');
+      btn.disabled = true;
+      errEl.classList.add('hidden');
+      try {
+        await api.post(`/api/items/${item.id}/pollination`, {
+          pollination_date:   document.getElementById('pol-date').value || null,
+          pollinator_item_id: document.getElementById('pol-pollinator-sel').value || null,
+          receiver_item_id:   document.getElementById('pol-receiver-sel').value || null,
+          offspring_item_id:  document.getElementById('pol-offspring-sel').value || null,
+          open_pollination:   document.getElementById('pol-open').checked,
+          notes:              document.getElementById('pol-notes').value.trim() || null,
+        });
+        closeModal('plant-pollination-modal');
+        toast('Pollination event logged', 'success');
+        loadPollination();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally { btn.disabled = false; }
+    });
+
+    function detailRow(label, value) {
+      if (!value && value !== 0) return '';
+      return `<div class="detail-row"><span class="detail-label">${label}</span><span class="detail-value">${escapeHtml(String(value))}</span></div>`;
+    }
+
+    // ─── Plant modals ──────────────────────────────────────────────────────────
+    function openPlantDetailsModal() {
+      openModal('plant-details-modal');
+      api.get(`/api/items/${item.id}/plant-details`).then(d => {
+        if (!d) return;
+        document.getElementById('pd-species').value       = d.species       || '';
+        document.getElementById('pd-genus').value         = d.genus         || '';
+        document.getElementById('pd-plant-type').value    = d.plant_type    || '';
+        document.getElementById('pd-environment').value   = d.environment   || '';
+        document.getElementById('pd-growing-medium').value = d.growing_medium || '';
+        document.getElementById('pd-origin').value        = d.origin        || '';
+        document.getElementById('pd-generation').value    = d.generation_number ?? '';
+        document.getElementById('pd-acquired').value      = d.acquired_date || '';
+      }).catch(() => {});
+    }
+
+    function openCareModal() {
+      openModal('plant-care-modal');
+      api.get(`/api/items/${item.id}/plant-info`).then(info => {
+        if (!info) return;
+        document.getElementById('pi-climate').value        = info.climate_requirements   || '';
+        document.getElementById('pi-seasonal').value       = info.seasonal_behaviour     || '';
+        document.getElementById('pi-scent').value          = info.scent                  || '';
+        document.getElementById('pi-colour').value         = info.colour                 || '';
+        document.getElementById('pi-visual').value         = info.visual_characteristics || '';
+        document.getElementById('pi-care-notes').value     = info.care_notes             || '';
+      }).catch(() => {});
+    }
+
+    function openDateModal() {
+      document.getElementById('date-type-input').value = '';
+      document.getElementById('date-date-input').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('date-notes-input').value = '';
+      openModal('plant-date-modal');
+    }
+
+    function openFeedingModal() {
+      document.getElementById('feed-date-input').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('feed-qty-input').value  = '';
+      document.getElementById('feed-notes-input').value = '';
+      document.getElementById('feed-nutrient-sel').value = '';
+      // Populate nutrient types
+      api.get('/api/nutrients').then(nuts => {
+        const sel = document.getElementById('feed-nutrient-sel');
+        sel.innerHTML = '<option value="">— None —</option>' +
+          nuts.map(n => `<option value="${n.id}">${escapeHtml(n.name)}${n.category ? ' · ' + escapeHtml(n.category) : ''}</option>`).join('');
+      }).catch(() => {});
+      openModal('plant-feeding-modal');
+    }
+
+    function row(label, value) {
+      if (!value && value !== 0) return '';
+      return `<div class="detail-row"><span class="detail-label">${label}</span><span class="detail-value">${escapeHtml(String(value))}</span></div>`;
+    }
+
+    // ─── Lightbox ─────────────────────────────────────────────────────────────
+    document.getElementById('lightbox-close').addEventListener('click', () => {
+      document.getElementById('lightbox').classList.add('hidden');
+    });
+    document.getElementById('lightbox').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('lightbox')) {
+        document.getElementById('lightbox').classList.add('hidden');
+      }
+    });
+
+    // ─── Edit modal ────────────────────────────────────────────────────────────
+    document.getElementById('edit-btn').addEventListener('click', () => {
+      document.getElementById('edit-name').value        = item.name;
+      document.getElementById('edit-brand').value       = item.brand || '';
+      document.getElementById('edit-category').value    = item.category || '';
+      document.getElementById('edit-barcode').value     = item.barcode || '';
+      document.getElementById('edit-restock').value     = item.restock_threshold ?? '';
+      document.getElementById('edit-description').value = item.description || '';
+      openModal('edit-modal');
+    });
+    document.getElementById('edit-close').addEventListener('click', () => closeModal('edit-modal'));
+    document.getElementById('edit-cancel').addEventListener('click', () => closeModal('edit-modal'));
+    document.getElementById('edit-save').addEventListener('click', async () => {
+      const btn = document.getElementById('edit-save');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        item = await api.put(`/api/items/${item.id}`, {
+          name:              document.getElementById('edit-name').value.trim(),
+          brand:             document.getElementById('edit-brand').value.trim() || null,
+          category:          document.getElementById('edit-category').value.trim() || null,
+          barcode:           document.getElementById('edit-barcode').value.trim() || null,
+          restock_threshold: parseInt(document.getElementById('edit-restock').value, 10) || null,
+          description:       document.getElementById('edit-description').value.trim() || null,
+        });
+        closeModal('edit-modal');
+        toast('Saved', 'success');
+        render();
+      } catch (err) {
+        document.getElementById('edit-error').textContent = err.message;
+        document.getElementById('edit-error').classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'Save Changes';
+      }
+    });
+
+    // ─── Delete ────────────────────────────────────────────────────────────────
+    document.getElementById('delete-btn').addEventListener('click', async () => {
+      if (!confirm(`Delete "${item.name}"? This cannot be undone.`)) return;
+      try {
+        await api.delete(`/api/items/${item.id}`);
+        toast('Item deleted', 'info');
+        window.location.href = window.atlassoUrl('/items.html');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    // ─── Stock modal ───────────────────────────────────────────────────────────
+    function openStockModal(action, locationId, locationName) {
+      stockModalMeta = { action, locationId, locationName };
+      stockQty = 1;
+      document.getElementById('stock-modal-title').textContent = action === 'check-in' ? 'Check In' : 'Check Out';
+      document.getElementById('stock-location-name').textContent = locationName;
+      document.getElementById('stock-qty-val').textContent = '1';
+      document.getElementById('stock-confirm').className = `btn ${action === 'check-in' ? 'btn-success' : 'btn-danger'}`;
+      document.getElementById('stock-confirm').textContent = action === 'check-in' ? 'Check In' : 'Check Out';
+      document.getElementById('stock-error').classList.add('hidden');
+      openModal('stock-modal');
+    }
+
+    document.getElementById('stock-dec').addEventListener('click', () => {
+      stockQty = Math.max(1, stockQty - 1);
+      document.getElementById('stock-qty-val').textContent = stockQty;
+    });
+    document.getElementById('stock-inc').addEventListener('click', () => {
+      stockQty++;
+      document.getElementById('stock-qty-val').textContent = stockQty;
+    });
+    document.getElementById('stock-close').addEventListener('click', () => closeModal('stock-modal'));
+    document.getElementById('stock-cancel').addEventListener('click', () => closeModal('stock-modal'));
+    document.getElementById('stock-confirm').addEventListener('click', async () => {
+      const btn = document.getElementById('stock-confirm');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        await api.post(`/api/stock/${stockModalMeta.action}`, {
+          item_id: item.id,
+          location_id: stockModalMeta.locationId,
+          quantity: stockQty,
+        });
+        closeModal('stock-modal');
+        toast(`${stockModalMeta.action === 'check-in' ? 'Checked in' : 'Checked out'} ×${stockQty}`, 'success');
+        item = await api.get(`/api/items/${itemId}`);
+        render();
+      } catch (err) {
+        document.getElementById('stock-error').textContent = err.message;
+        document.getElementById('stock-error').classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = stockModalMeta.action === 'check-in' ? 'Check In' : 'Check Out';
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    // ─── Plant modal save handlers ─────────────────────────────────────────────
+    document.getElementById('pd-save-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('pd-save-btn');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        await api.put(`/api/items/${item.id}/plant-details`, {
+          species:           document.getElementById('pd-species').value.trim()        || null,
+          genus:             document.getElementById('pd-genus').value.trim()          || null,
+          plant_type:        document.getElementById('pd-plant-type').value.trim()     || null,
+          environment:       document.getElementById('pd-environment').value           || null,
+          growing_medium:    document.getElementById('pd-growing-medium').value.trim() || null,
+          origin:            document.getElementById('pd-origin').value.trim()         || null,
+          generation_number: parseInt(document.getElementById('pd-generation').value, 10) || 0,
+          acquired_date:     document.getElementById('pd-acquired').value              || null,
+        });
+        closeModal('plant-details-modal');
+        toast('Plant details saved', 'success');
+        loadPlantDetails();
+      } catch (err) { toast(err.message, 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Save'; }
+    });
+
+    document.getElementById('pi-save-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('pi-save-btn');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        await api.put(`/api/items/${item.id}/plant-info`, {
+          climate_requirements:   document.getElementById('pi-climate').value.trim()   || null,
+          seasonal_behaviour:     document.getElementById('pi-seasonal').value.trim()  || null,
+          scent:                  document.getElementById('pi-scent').value.trim()     || null,
+          colour:                 document.getElementById('pi-colour').value.trim()    || null,
+          visual_characteristics: document.getElementById('pi-visual').value.trim()   || null,
+          care_notes:             document.getElementById('pi-care-notes').value.trim()|| null,
+        });
+        closeModal('plant-care-modal');
+        toast('Care notes saved', 'success');
+        loadPlantInfo();
+      } catch (err) { toast(err.message, 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Save'; }
+    });
+
+    document.getElementById('date-save-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('date-save-btn');
+      const dateType = document.getElementById('date-type-input').value.trim();
+      const date     = document.getElementById('date-date-input').value;
+      if (!dateType || !date) { toast('Date type and date are required', 'error'); return; }
+      btn.disabled = true; btn.textContent = 'Adding…';
+      try {
+        await api.post(`/api/items/${item.id}/plant-dates`, {
+          date_type: dateType,
+          date,
+          notes: document.getElementById('date-notes-input').value.trim() || null,
+        });
+        closeModal('plant-date-modal');
+        toast('Date added', 'success');
+        loadPlantDates();
+      } catch (err) { toast(err.message, 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Add'; }
+    });
+
+    document.getElementById('feed-save-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('feed-save-btn');
+      const fedDate = document.getElementById('feed-date-input').value;
+      if (!fedDate) { toast('Date is required', 'error'); return; }
+      btn.disabled = true; btn.textContent = 'Logging…';
+      try {
+        await api.post(`/api/items/${item.id}/feedings`, {
+          fed_date:        fedDate,
+          nutrient_type_id: document.getElementById('feed-nutrient-sel').value || null,
+          quantity:         document.getElementById('feed-qty-input').value.trim()  || null,
+          notes:            document.getElementById('feed-notes-input').value.trim() || null,
+        });
+        closeModal('plant-feeding-modal');
+        toast('Feeding logged', 'success');
+        loadFeedings();
+      } catch (err) { toast(err.message, 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Log'; }
+    });
+
+    load();
+
+    // ── initPrintButtons ────────────────────────────────────────────────────────
+    // Called after the item DOM is rendered. Decides which print UI to show:
+    //   1. BLE direct print (navigator.bluetooth available) → #ble-print-btn
+    //   2. iOS Safari without iOSWebBLE installed → #ios-ble-prompt
+    //   3. NiimBridge localhost fallback → #niim-print-btn
+    function initPrintButtons(atlassoId, itemName) {
+      const bleBtn      = document.getElementById('ble-print-btn');
+      const niimBtn     = document.getElementById('niim-print-btn');
+      const iosPrompt   = document.getElementById('ios-ble-prompt');
+      const iosRecheck  = document.getElementById('ios-ble-recheck');
+
+      // Determine print path
+      if (window.NiimPrint && NiimPrint.isBluetoothAvailable()) {
+        // BLE available (Android Chrome, or iOS Safari + iOSWebBLE installed)
+        if (bleBtn) {
+          const lastDevice = NiimPrint.getLastDeviceName();
+          if (lastDevice) {
+            bleBtn.title = `Last used: ${lastDevice}`;
+          }
+          bleBtn.style.display = '';
+          bleBtn.addEventListener('click', async () => {
+            if (bleBtn.dataset.state === 'printing') return;
+            bleBtn.dataset.state = 'printing';
+            bleBtn.disabled = true;
+            try {
+              await NiimPrint.print(atlassoId, itemName, (pct) => {
+                if (pct > 0 && pct < 100) bleBtn.textContent = `🖨 ${pct}%`;
+              });
+              bleBtn.textContent = '🖨 Print';
+              const savedName = NiimPrint.getLastDeviceName();
+              if (savedName) bleBtn.title = `Last used: ${savedName}`;
+              toast('Printed successfully', 'success');
+            } catch (err) {
+              bleBtn.textContent = '🖨 Print';
+              const msg = err?.message || String(err);
+              if (!msg.includes('cancelled')) toast(msg, 'error');
+            } finally {
+              bleBtn.dataset.state = '';
+              bleBtn.disabled = false;
+            }
+          });
+        }
+      } else if (window.NiimPrint && NiimPrint.isIosSafari()) {
+        // iOS Safari without iOSWebBLE: show install prompt
+        if (iosPrompt) iosPrompt.style.display = '';
+        if (iosRecheck) {
+          iosRecheck.addEventListener('click', () => {
+            if (NiimPrint.isBluetoothAvailable()) {
+              if (iosPrompt) iosPrompt.style.display = 'none';
+              initPrintButtons(atlassoId, itemName);
+            } else {
+              toast('iOSWebBLE extension not detected yet — try reloading the page after installing.', 'info');
+            }
+          });
+        }
+      } else {
+        // Non-iOS, non-BLE browser: try NiimBridge localhost fallback
+        if (niimBtn) {
+          api.get('/api/niimbridge/status').then(s => {
+            if (s?.ok) {
+              niimBtn.style.display = '';
+              niimBtn.addEventListener('click', async () => {
+                niimBtn.disabled = true;
+                try {
+                  await api.post('/api/niimbridge/print', {
+                    atlasso_id: atlassoId,
+                    label_text: (itemName || '').slice(0, 20),
+                  });
+                  toast('Sent to printer', 'success');
+                } catch (err) { toast(err.message, 'error'); }
+                finally { niimBtn.disabled = false; }
+              });
+            }
+          }).catch(() => {});
+        }
+      }
+    }
+  </script>
+</body>
+</html>

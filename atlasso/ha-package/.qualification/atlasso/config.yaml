@@ -1,0 +1,38 @@
+{
+  "name": "Atlasso HA Pilot",
+  "version": "0.1.0-dev.1",
+  "slug": "atlasso_ha_pilot",
+  "description": "Isolated inventory pilot with Home Assistant authentication and dedicated external PostgreSQL",
+  "arch": ["amd64"],
+  "startup": "application",
+  "boot": "manual",
+  "init": true,
+  "ingress": true,
+  "ingress_port": 8099,
+  "panel_title": "Atlasso Pilot",
+  "panel_icon": "mdi:package-variant-closed",
+  "ports": { "3007/tcp": null },
+  "ports_description": { "3007/tcp": "Optional authenticated direct listener; requires separately approved HTTPS route" },
+  "host_network": false,
+  "supervisor_api": false,
+  "homeassistant_api": false,
+  "full_access": false,
+  "docker_api": false,
+  "options": {
+    "ha_url": "",
+    "app_url": "",
+    "database_url": "",
+    "database_ssl": true,
+    "database_dedicated": false
+  },
+  "schema": {
+    "ha_url": "str",
+    "app_url": "str?",
+    "database_url": "password",
+    "database_ssl": "bool",
+    "database_dedicated": "bool",
+    "workos_api_key": "password?",
+    "workos_client_id": "str?",
+    "workos_redirect_uri": "str?"
+  }
+}

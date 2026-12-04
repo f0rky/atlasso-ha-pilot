@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atlasso</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <meta name="theme-color" content="#a855f7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Atlasso">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .dashboard-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .shopping-preview-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .shopping-preview-item:last-child { border-bottom: none; }
+    .shopping-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .shopping-check.checked {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <!-- App header -->
+  <header class="app-header">
+    <h1>Atlasso</h1>
+    <div class="header-actions">
+      <div class="dashboard-user" id="user-info">
+        <div class="user-avatar" id="user-avatar"></div>
+      </div>
+      <a href="settings.html" class="header-icon-btn" title="Settings" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-content" id="main-content">
+    <div class="loading-overlay"><div class="spinner"></div></div>
+  </main>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav" role="navigation" aria-label="Main navigation">
+    <a href="./" class="nav-item" aria-label="Home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      <span>Home</span>
+    </a>
+    <a href="locations.html" class="nav-item" aria-label="Locations">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <span>Locations</span>
+    </a>
+    <a href="scan.html" class="nav-item" aria-label="Scan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+        <line x1="8" y1="12" x2="16" y2="12"/>
+      </svg>
+      <span>Scan</span>
+    </a>
+    <a href="items.html" class="nav-item" aria-label="Items">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="8" y1="6" x2="21" y2="6"/>
+        <line x1="8" y1="12" x2="21" y2="12"/>
+        <line x1="8" y1="18" x2="21" y2="18"/>
+        <line x1="3" y1="6" x2="3.01" y2="6"/>
+        <line x1="3" y1="12" x2="3.01" y2="12"/>
+        <line x1="3" y1="18" x2="3.01" y2="18"/>
+      </svg>
+      <span>Items</span>
+    </a>
+    <a href="shopping.html" class="nav-item" aria-label="Shopping">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <span>Shop</span>
+    </a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    async function loadDashboard() {
+      const main = document.getElementById('main-content');
+      try {
+        // Fetch all three in parallel; if any fails, show which one and why
+        const [me, dash, shopping] = await Promise.all([
+          api.get('/api/me').catch(e => { throw new Error('/api/me: ' + e.message); }),
+          api.get('/api/dashboard').catch(e => { throw new Error('/api/dashboard: ' + e.message); }),
+          api.get('/api/shopping').catch(e => { throw new Error('/api/shopping: ' + e.message); }),
+        ]);
+
+        // Set user avatar
+        const avatar = document.getElementById('user-avatar');
+        if (me.user.profile_pic_url) {
+          avatar.innerHTML = `<img src="${atlasso.imageSrc(me.user.profile_pic_url)}" alt="${escapeHtml(me.user.display_name)}">`;
+        } else {
+          avatar.textContent = me.user.display_name.charAt(0).toUpperCase();
+        }
+
+        const { stats, recent_activity } = dash;
+        const unchecked = shopping.filter(s => !s.checked);
+
+        main.innerHTML = `
+          <!-- Stats -->
+          <div class="stats-grid">
+            <a class="stat-card stat-card-link" href="${escapeHtml(window.atlassoUrl(`/items.html`))}">
+              <div class="stat-value">${stats.items}</div>
+              <div class="stat-label">Items</div>
+            </a>
+            <a class="stat-card stat-card-link" href="${escapeHtml(window.atlassoUrl(`/locations.html`))}">
+              <div class="stat-value">${stats.locations}</div>
+              <div class="stat-label">Locations</div>
+            </a>
+            <a class="stat-card stat-card-link" href="${escapeHtml(window.atlassoUrl(`/items.html?filter=restock`))}" style="${stats.restock > 0 ? 'border-color: rgba(245,158,11,0.3)' : ''}">
+              <div class="stat-value" style="${stats.restock > 0 ? 'color: var(--warning)' : ''}">${stats.restock}</div>
+              <div class="stat-label">Restock</div>
+            </a>
+            <a class="stat-card stat-card-link" href="${escapeHtml(window.atlassoUrl(`/pending.html`))}" style="${stats.pending > 0 ? 'border-color: rgba(168,85,247,0.3)' : ''}">
+              <div class="stat-value" style="${stats.pending > 0 ? 'color: var(--accent)' : ''}">${stats.pending}</div>
+              <div class="stat-label">Pending</div>
+            </a>
+          </div>
+
+          <!-- Shopping list preview -->
+          ${unchecked.length > 0 ? `
+            <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">
+              Shopping List
+              <a href="${escapeHtml(window.atlassoUrl(`/shopping.html`))}" style="font-size:0.8rem;color:var(--accent);text-decoration:none">View all →</a>
+            </div>
+            <div class="card" id="shopping-card">
+              ${unchecked.slice(0, 5).map(item => `
+                <div class="shopping-preview-item" data-id="${item.id}">
+                  <button class="shopping-check" data-id="${item.id}" aria-label="Mark done">&nbsp;</button>
+                  <span>${escapeHtml(item.name)}</span>
+                  ${item.quantity_needed > 1 ? `<span class="badge badge-muted" style="margin-left:auto">×${item.quantity_needed}</span>` : ''}
+                </div>
+              `).join('')}
+              ${unchecked.length > 5 ? `<a href="${escapeHtml(window.atlassoUrl(`/shopping.html`))}" class="card-meta" style="display:block;text-align:center;margin-top:8px;color:var(--accent);text-decoration:none">+${unchecked.length - 5} more</a>` : ''}
+            </div>
+          ` : ''}
+
+          <!-- Recent activity -->
+          <div class="section-title">Recent Activity</div>
+          ${recent_activity.length ? `
+            <div class="card">
+              ${recent_activity.map(m => `
+                <div class="activity-item">
+                  <div class="activity-icon ${m.action}">${atlasso.actionIcon(m.action)}</div>
+                  <div class="activity-content">
+                    <div class="activity-title">${escapeHtml(m.item_name)}${m.atlasso_id ? ` <span class="badge-id">${m.atlasso_id}</span>` : ''}</div>
+                    <div class="activity-meta">
+                      ${m.action}
+                      ${m.to_location_name ? ` → ${escapeHtml(m.to_location_name)}` : ''}
+                      ${m.from_location_name ? ` from ${escapeHtml(m.from_location_name)}` : ''}
+                      · ${relativeTime(m.created_at)}
+                    </div>
+                  </div>
+                  <span class="badge badge-muted">×${m.quantity}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1" ry="1"/></svg>
+              <p>No activity yet. Start by scanning an item or adding inventory.</p>
+              <a href="${escapeHtml(window.atlassoUrl(`/scan.html`))}" class="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Scan Item
+              </a>
+            </div>
+          `}
+        `;
+
+        // Shopping list check-off
+        document.querySelectorAll('.shopping-check').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            try {
+              await api.patch(`/api/shopping/${id}`, { checked: true });
+              btn.closest('.shopping-preview-item').style.opacity = '0.4';
+              btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
+              btn.classList.add('checked');
+              toast('Marked done', 'success');
+            } catch (err) {
+              toast(err.message, 'error');
+            }
+          });
+        });
+
+      } catch (err) {
+        main.innerHTML = `
+          <div class="card" style="border-color:rgba(239,68,68,0.4); margin-top:16px">
+            <p style="color:var(--danger); font-weight:600; margin:0 0 6px">Dashboard failed to load</p>
+            <p style="color:var(--text-muted); font-size:0.875rem; margin:0 0 12px; font-family:monospace">${escapeHtml(err.message)}</p>
+            <button class="btn" onclick="loadDashboard()" style="font-size:0.875rem">Retry</button>
+          </div>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Space Invite — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: var(--bg-primary);
+    }
+    .invite-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 40px 32px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+    }
+    .invite-logo {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.03em;
+      margin-bottom: 24px;
+    }
+    .invite-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+    }
+    .invite-icon svg { color: var(--accent); }
+    .invite-heading {
+      font-size: 1.125rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .invite-meta {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+    .invite-space {
+      font-size: 1.375rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 8px 0 4px;
+    }
+    .invite-by {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+    .invite-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .error-state {
+      color: var(--danger);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="invite-card">
+    <div class="invite-logo">Atlasso</div>
+    <div id="invite-body">
+      <div class="invite-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+      <div class="spinner" style="margin:0 auto"></div>
+    </div>
+  </div>
+
+  <script>
+    const token = new URLSearchParams(location.search).get('token');
+
+    async function load() {
+      const body = document.getElementById('invite-body');
+      if (!token) {
+        body.innerHTML = `<p class="error-state">Invalid invite link.</p><a href="${escapeHtml(window.atlassoUrl(`/`))}" class="btn btn-ghost">Go home</a>`;
+        return;
+      }
+
+      try {
+        const res = await fetch(window.atlassoUrl(`/api/invites/${encodeURIComponent(token)}`));
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          body.innerHTML = `<p class="error-state">${escapeHtml(err.error || 'This invite is invalid or has expired.')}</p><a href="${escapeHtml(window.atlassoUrl(`/`))}" class="btn btn-ghost">Go home</a>`;
+          return;
+        }
+        const invite = await res.json();
+
+        // Check if already logged in
+        const meRes = await fetch(window.atlassoUrl('/api/me'));
+        const loggedIn = meRes.ok;
+
+        body.innerHTML = `
+          <div class="invite-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <div class="invite-heading">You're invited!</div>
+          <div class="invite-by">${escapeHtml(invite.inviter_name)} has invited you to join</div>
+          <div class="invite-space">${escapeHtml(invite.space_name)}</div>
+          <div class="invite-meta">on Atlasso</div>
+          <div class="invite-actions">
+            ${loggedIn ? `
+              <button class="btn btn-primary" id="accept-btn">Join space</button>
+              <a href="${escapeHtml(window.atlassoUrl(`/`))}" class="btn btn-ghost">Maybe later</a>
+            ` : `
+              <a href="${escapeHtml(window.atlassoUrl(`/auth/login?returnTo=${encodeURIComponent(window.atlassoUrl('/invite.html?token=' + token))}`))}" class="btn btn-primary">Sign in to accept</a>
+              <a href="${escapeHtml(window.atlassoUrl(`/`))}" class="btn btn-ghost">Maybe later</a>
+            `}
+          </div>
+        `;
+
+        document.getElementById('accept-btn')?.addEventListener('click', async () => {
+          const btn = document.getElementById('accept-btn');
+          btn.disabled = true;
+          btn.textContent = 'Joining…';
+          try {
+            const r = await fetch(window.atlassoUrl(`/api/invites/${encodeURIComponent(token)}/accept`), { method: 'POST' });
+            if (!r.ok) {
+              const e = await r.json().catch(() => ({}));
+              throw new Error(e.error || 'Failed to accept invite');
+            }
+            const data = await r.json();
+            body.innerHTML = `
+              <div class="invite-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="invite-heading">You've joined!</div>
+              <div class="invite-by">You now have access to <strong>${escapeHtml(data.space_name || invite.space_name)}</strong></div>
+              <div class="invite-actions" style="margin-top:24px">
+                <a href="${escapeHtml(window.atlassoUrl(`/locations.html`))}" class="btn btn-primary">View locations</a>
+                <a href="${escapeHtml(window.atlassoUrl(`/`))}" class="btn btn-ghost">Go home</a>
+              </div>
+            `;
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = 'Join space';
+            alert(err.message);
+          }
+        });
+
+      } catch (err) {
+        body.innerHTML = `<p class="error-state">${escapeHtml(err.message)}</p><a href="${escapeHtml(window.atlassoUrl(`/`))}" class="btn btn-ghost">Go home</a>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    load();
+  </script>
+</body>
+</html>

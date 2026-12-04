@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .shopping-add-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .shopping-add-bar .form-input { flex: 1; }
+    .shopping-add-bar .qty-input {
+      width: 64px;
+      flex-shrink: 0;
+      text-align: center;
+    }
+    .shopping-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .shopping-item:last-child { border-bottom: none; }
+    .shopping-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border-accent);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .shopping-checkbox.checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .shopping-checkbox.checked::after {
+      content: '';
+      display: block;
+      width: 10px;
+      height: 6px;
+      border-left: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+    .shopping-item-info { flex: 1; min-width: 0; }
+    .shopping-item-name {
+      font-size: 0.9375rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .shopping-item-name.done {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    .shopping-item-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .shopping-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .qty-badge {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-radius: 12px;
+      padding: 2px 8px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      transition: color 0.15s;
+    }
+    .delete-btn:hover { color: var(--danger); }
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 0 12px;
+      color: var(--text-muted);
+      font-size: 0.8125rem;
+    }
+    .section-divider::before, .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .clear-done-btn {
+      font-size: 0.8125rem;
+      padding: 6px 12px;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1>Shopping</h1>
+    <div class="header-actions">
+      <button class="btn btn-ghost clear-done-btn hidden" id="clear-done-btn">Clear done</button>
+      <a href="settings.html" class="header-icon-btn" title="Settings" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <!-- Quick-add bar -->
+    <div class="shopping-add-bar">
+      <input class="form-input" id="add-name" type="text" placeholder="Add item…" autocomplete="off" maxlength="200">
+      <input class="form-input qty-input" id="add-qty" type="number" min="1" value="1" title="Quantity">
+      <button class="btn btn-primary" id="add-btn" style="flex-shrink:0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- List -->
+    <div id="shopping-list">
+      <div class="loading-overlay"><div class="spinner"></div></div>
+    </div>
+  </main>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav" role="navigation">
+    <a href="./" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+    <a href="locations.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+    <a href="scan.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Scan</span></a>
+    <a href="items.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Items</span></a>
+    <a href="shopping.html" class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+
+    let items = [];
+
+    async function loadList() {
+      try {
+        items = await api.get('/api/shopping');
+        render();
+      } catch (err) {
+        document.getElementById('shopping-list').innerHTML =
+          `<div class="empty-state"><p style="color:var(--danger)">${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function render() {
+      const list = document.getElementById('shopping-list');
+      const unchecked = items.filter(i => !i.checked);
+      const checked   = items.filter(i =>  i.checked);
+
+      document.getElementById('clear-done-btn').classList.toggle('hidden', checked.length === 0);
+
+      if (!items.length) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <p>Shopping list is empty.</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = `
+        <div class="card" id="unchecked-section">
+          ${unchecked.length
+            ? unchecked.map(item => itemRow(item)).join('')
+            : '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">All done! 🎉</p>'}
+        </div>
+        ${checked.length ? `
+          <div class="section-divider">Done (${checked.length})</div>
+          <div class="card" id="checked-section">
+            ${checked.map(item => itemRow(item)).join('')}
+          </div>
+        ` : ''}
+      `;
+
+      // Wire up checkbox buttons
+      list.querySelectorAll('.shopping-checkbox').forEach(btn => {
+        btn.addEventListener('click', () => toggleItem(btn.dataset.id, btn.dataset.checked !== 'true'));
+      });
+
+      // Wire up delete buttons
+      list.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', () => deleteItem(btn.dataset.id));
+      });
+    }
+
+    function itemRow(item) {
+      const isChecked = item.checked;
+      return `
+        <div class="shopping-item" id="row-${item.id}">
+          <button class="shopping-checkbox ${isChecked ? 'checked' : ''}"
+            data-id="${item.id}" data-checked="${isChecked}" aria-label="${isChecked ? 'Mark undone' : 'Mark done'}"></button>
+          <div class="shopping-item-info">
+            ${item.item_id
+              ? `<a href="${escapeHtml(window.atlassoUrl(`/item.html?id=${encodeURIComponent(item.item_id)}`))}" class="shopping-item-name ${isChecked ? 'done' : ''}" style="text-decoration:none;color:inherit;display:block">${escapeHtml(item.name)}</a>`
+              : `<div class="shopping-item-name ${isChecked ? 'done' : ''}">${escapeHtml(item.name)}</div>`}
+            <div class="shopping-item-meta">
+              ${item.auto_added ? '<span class="badge badge-muted" style="font-size:0.65rem;padding:1px 5px">auto</span>' : ''}
+              ${item.atlasso_id ? `<span class="badge-id" style="font-size:0.65rem">${item.atlasso_id}</span>` : ''}
+            </div>
+          </div>
+          <div class="shopping-item-actions">
+            ${item.quantity_needed > 1 ? `<span class="qty-badge">×${item.quantity_needed}</span>` : ''}
+            <button class="delete-btn" data-id="${item.id}" aria-label="Remove">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    async function toggleItem(id, checked) {
+      try {
+        const updated = await api.patch(`/api/shopping/${id}`, { checked });
+        const idx = items.findIndex(i => i.id === id);
+        if (idx !== -1) items[idx] = { ...items[idx], ...updated };
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    async function deleteItem(id) {
+      try {
+        await api.delete(`/api/shopping/${id}`);
+        items = items.filter(i => i.id !== id);
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    // ─── Quick-add ────────────────────────────────────────────────────────────
+    async function addItem() {
+      const nameEl = document.getElementById('add-name');
+      const qtyEl  = document.getElementById('add-qty');
+      const name   = nameEl.value.trim();
+      if (!name) { nameEl.focus(); return; }
+      const qty = parseInt(qtyEl.value, 10) || 1;
+      try {
+        const item = await api.post('/api/shopping', { name, quantity_needed: qty });
+        items.unshift(item);
+        nameEl.value = '';
+        qtyEl.value  = '1';
+        nameEl.focus();
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    document.getElementById('add-btn').addEventListener('click', addItem);
+    document.getElementById('add-name').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addItem();
+    });
+
+    // ─── Clear done ───────────────────────────────────────────────────────────
+    document.getElementById('clear-done-btn').addEventListener('click', async () => {
+      if (!confirm('Remove all checked items?')) return;
+      try {
+        await api.delete('/api/shopping/checked/all');
+        items = items.filter(i => !i.checked);
+        render();
+        toast('Cleared', 'info');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    loadList();
+  </script>
+</body>
+</html>

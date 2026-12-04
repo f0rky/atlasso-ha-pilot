@@ -1,0 +1,14 @@
+{
+  "sourceDockerfile": "Dockerfile",
+  "sourceDockerignore": ".dockerignore",
+  "templateDirectory": "ha-package/atlasso",
+  "optionsAdapter": "ha-package/options.js",
+  "nodeBaseSource": "ha-package/atlasso/build.yaml:args.NODE_BASE",
+  "materializeNodeBaseDefault": true,
+  "target": "app",
+  "platform": "linux/amd64",
+  "ingressTrustedPeer": "172.30.32.2",
+  "startupIntegrationOwner": "parent ha-runtime.js and qualified root Dockerfile",
+  "publication": "unapproved",
+  "database": "external-dedicated-fresh-pilot"
+}

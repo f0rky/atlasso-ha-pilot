@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pending Scans — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .pending-row {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .pending-row:last-child { border-bottom: none; }
+    .pending-barcode {
+      font-family: monospace;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .pending-meta {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    .pending-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pending-actions select {
+      flex: 1;
+      min-width: 140px;
+      font-size: 0.8rem;
+      height: 34px;
+    }
+    .pending-actions .btn {
+      flex-shrink: 0;
+      font-size: 0.8rem;
+      padding: 0 12px;
+      height: 34px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <button onclick="history.back()" class="header-icon-btn" title="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h1>Pending Scans</h1>
+  </header>
+
+  <main class="page-content">
+    <p style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:16px">
+      Barcodes that were scanned but not matched to any item. Link each to an existing item or add it to your inventory.
+    </p>
+    <div id="list-area">
+      <div class="loading-overlay"><div class="spinner"></div></div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" role="navigation">
+    <a href="./" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+    <a href="locations.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+    <a href="scan.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Scan</span></a>
+    <a href="items.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Items</span></a>
+    <a href="shopping.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    let pending = [];
+    let allItems = [];
+
+    async function load() {
+      try {
+        [pending, allItems] = await Promise.all([
+          api.get('/api/pending'),
+          api.get('/api/items'),
+        ]);
+        render();
+      } catch (err) {
+        document.getElementById('list-area').innerHTML =
+          `<div class="empty-state"><p style="color:var(--danger)">${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function render() {
+      const area = document.getElementById('list-area');
+      if (!pending.length) {
+        area.innerHTML = `<div class="empty-state">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--text-muted);margin-bottom:12px"><polyline points="20 6 9 17 4 12"/></svg>
+          <p style="color:var(--text-muted)">No pending scans — you're all caught up.</p>
+        </div>`;
+        return;
+      }
+
+      area.innerHTML = `<div class="card">${pending.map(p => `
+        <div class="pending-row" id="row-${p.id}">
+          <div class="pending-barcode">${escapeHtml(p.barcode)}</div>
+          <div class="pending-meta">
+            ${p.barcode_format ? escapeHtml(p.barcode_format) + ' · ' : ''}
+            ${p.location_name ? '📍 ' + escapeHtml(p.location_name) + ' · ' : ''}
+            ${atlasso.relativeTime(p.created_at)}
+          </div>
+          <div class="pending-actions">
+            <select id="item-sel-${p.id}" class="form-select">
+              <option value="">— Link to item —</option>
+              ${allItems.map(i => `<option value="${i.id}">${escapeHtml(i.name)}${i.atlasso_id ? ' · ' + i.atlasso_id : ''}</option>`).join('')}
+            </select>
+            <button class="btn btn-primary" data-id="${p.id}" data-barcode="${escapeHtml(p.barcode)}" id="link-btn-${p.id}">Link</button>
+            <a class="btn btn-ghost" href="${escapeHtml(window.atlassoUrl(`/enrich.html?barcode=${encodeURIComponent(p.barcode)}`))}">Add New</a>
+            <button class="btn btn-ghost" style="color:var(--danger)" data-dismiss="${p.id}">Dismiss</button>
+          </div>
+        </div>
+      `).join('')}</div>`;
+
+      // Wire up Link buttons
+      pending.forEach(p => {
+        document.getElementById(`link-btn-${p.id}`)?.addEventListener('click', async () => {
+          const itemId = document.getElementById(`item-sel-${p.id}`)?.value;
+          if (!itemId) { toast('Select an item first', 'error'); return; }
+          const btn = document.getElementById(`link-btn-${p.id}`);
+          btn.disabled = true;
+          try {
+            // Assign barcode to item, then mark pending resolved
+            await api.put(`/api/items/${itemId}`, { barcode: p.barcode });
+            await api.patch(`/api/pending/${p.id}`, { resolved: true, resolved_item_id: itemId });
+            toast('Linked and resolved', 'success');
+            pending = pending.filter(x => x.id !== p.id);
+            render();
+          } catch (err) {
+            toast(err.message, 'error');
+            btn.disabled = false;
+          }
+        });
+      });
+
+      // Wire up Dismiss buttons
+      area.querySelectorAll('[data-dismiss]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.dismiss;
+          try {
+            await api.patch(`/api/pending/${id}`, { resolved: true });
+            pending = pending.filter(x => x.id !== id);
+            render();
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    load();
+  </script>
+</body>
+</html>

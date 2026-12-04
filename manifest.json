@@ -1,0 +1,1084 @@
+{
+  "format": 1,
+  "target": "app",
+  "platform": "linux/amd64",
+  "publication": "unapproved",
+  "recipe": {
+    "source": "Dockerfile",
+    "sha256": "08239baa157ac8224e3b2a09b72be28c5ec8d5e1cf75c54dae3061f06d08c238",
+    "transformations": [
+      "materialize reviewed global NODE_BASE default",
+      "select HA-only root bootstrap; drop privilege before Node application",
+      "hide qualification template from recursive HA discovery; preserve image destination"
+    ]
+  },
+  "sources": [
+    {
+      "path": ".dockerignore",
+      "size": 268,
+      "sha256": "9b4c1c9ba6e3cdf9e40e98246f035ab686ee1633416b428eceea04a5cf238863"
+    },
+    {
+      "path": "Dockerfile",
+      "size": 2563,
+      "sha256": "08239baa157ac8224e3b2a09b72be28c5ec8d5e1cf75c54dae3061f06d08c238"
+    },
+    {
+      "path": "atlasso-id.js",
+      "size": 1507,
+      "sha256": "8ffcfcabb5860542a87dc0f6740ca6cc3f73a49b3c57a7319f3e7bd69b0993e4"
+    },
+    {
+      "path": "auth-hardening.test.js",
+      "size": 13172,
+      "sha256": "46929f97708728f99325ca741579dd2353e116a128b26d14a7a0e30c166a8b87"
+    },
+    {
+      "path": "auth.js",
+      "size": 30887,
+      "sha256": "526fd962a0e47121c58165c6009af6f2e2db56250460c9e224f9e67b75635a46"
+    },
+    {
+      "path": "db.js",
+      "size": 13884,
+      "sha256": "ed1a63592152d2daff4c13b766bc028fa9e39dd63a8e990c3768c9b06ae046a1"
+    },
+    {
+      "path": "ha-config.js",
+      "size": 2286,
+      "sha256": "17b3d1b0bf8fc4d8eb434d369d879ffa55c87aeb94283ae2edc16178d4367e00"
+    },
+    {
+      "path": "ha-connection.js",
+      "size": 1869,
+      "sha256": "31161a514186c083fb23bbd32a3cd4077697ea91cdfbddb76fe103cab7613ec0"
+    },
+    {
+      "path": "ha-ingress.js",
+      "size": 1678,
+      "sha256": "224e0724ba4eb788b04bff307dd64b3a696aedfc9a54fed8fe0b6e5b451e0565"
+    },
+    {
+      "path": "ha-package/atlasso/build.yaml",
+      "size": 156,
+      "sha256": "440d343991cdbd6887df4f401feeca5a175faacd5baeedcef9d4d189c34ede63"
+    },
+    {
+      "path": "ha-package/atlasso/config.yaml",
+      "size": 1095,
+      "sha256": "a2143c406204c6db101e03bb631d8b3ad9000d67be904a3d5515831857b6f4d7"
+    },
+    {
+      "path": "ha-package/bootstrap.py",
+      "size": 10890,
+      "sha256": "f15fbe2c0bf7e04704bfc77e632612dcef0d84d5d120f1ed43d73209a3319a4a"
+    },
+    {
+      "path": "ha-package/launcher.js",
+      "size": 4497,
+      "sha256": "323a7536dff8783e27fb6a4dbbd01eff50a0e5b35f289e8e33c589464b556992"
+    },
+    {
+      "path": "ha-package/options.js",
+      "size": 2855,
+      "sha256": "0427ed9c3850f9f6f3f4efbf43d91af86be4ed22d65901c4be91a689c258efee"
+    },
+    {
+      "path": "ha-package/pilot-ca.crt",
+      "size": 1513,
+      "sha256": "49638680e73e0dbaa077aed5014fd3c589953291f8de814b4d87be8eb5b53984"
+    },
+    {
+      "path": "ha-package/repository.yaml",
+      "size": 89,
+      "sha256": "f5f470f55f6e39d9c8bde156765e79511a91ad8a21b31e00bf1b8aa722a39951"
+    },
+    {
+      "path": "ha-package/staging.json",
+      "size": 525,
+      "sha256": "35d4ce2e08986f56461ba37fe4cc055a46803f3d7f370a1a1b4eac2c984f4c7d"
+    },
+    {
+      "path": "ha-provider.js",
+      "size": 8484,
+      "sha256": "c2c557a51e2c04b189b06ff7a7ef4fd999f587dfc3e3965f1aa566efb94fc8f6"
+    },
+    {
+      "path": "ha-runtime.js",
+      "size": 1713,
+      "sha256": "13b424360e8a0d7e8f4e66506b06e7d48c7526e6272afa7fd5827fa9a9c6c753"
+    },
+    {
+      "path": "ha-schema.js",
+      "size": 3421,
+      "sha256": "54c787b7af8220b35cd24448d6cc0ab4989d1ec8d8ad5e3234f8d1749b632fdd"
+    },
+    {
+      "path": "html-pages.js",
+      "size": 2037,
+      "sha256": "4a19be296f513c076b636620199aa37780bcc0dbb91c8499a6485a9e18edbfda"
+    },
+    {
+      "path": "identity-store.js",
+      "size": 6783,
+      "sha256": "adc1ae9621ca2d9c3c0e54ad627fbf3586c0d3ed6b770b384edd2e003ad1a692"
+    },
+    {
+      "path": "lookup-plugins.js",
+      "size": 11292,
+      "sha256": "aa04e13a6089ff44758f243dfb2c4c8dfbfa71a639eebac123b4eb2dd073d4a6"
+    },
+    {
+      "path": "migrations/001_initial.sql",
+      "size": 9995,
+      "sha256": "2c78ffe664e29b8309f7f7b5df9125d15bf34fd79dc4bc5c5be9e4eed26e8871"
+    },
+    {
+      "path": "migrations/002_spaces_geo.sql",
+      "size": 204,
+      "sha256": "6611ea1f5a180cd5b965e60ed379634300f013a796c4fd0e0e3a18774cc20e72"
+    },
+    {
+      "path": "migrations/003_plant_module.sql",
+      "size": 6540,
+      "sha256": "99e8e7f5ae815685abf8454c5e665406a7f3239eafa2f50468040fbce85330a2"
+    },
+    {
+      "path": "migrations/004_space_sharing.sql",
+      "size": 3593,
+      "sha256": "93b6d6dcd3dcde446a67161294d481237452cbd8113929512d4b3fb0ed547d39"
+    },
+    {
+      "path": "migrations/005_auth_identities.sql",
+      "size": 1732,
+      "sha256": "20761439a506a3ae4a701497b449caf74b88bff91a98f4a2e394c372143c77c2"
+    },
+    {
+      "path": "openfoodfacts.js",
+      "size": 8021,
+      "sha256": "66750366d871056aa0323b578ae3d8d71c51327debb54560baa80154bfa43a14"
+    },
+    {
+      "path": "package-lock.json",
+      "size": 103271,
+      "sha256": "dc46bf77feeb289297ed8ad5e25eb9ca6d22968a87a83f8fbf818aefcb0e4235"
+    },
+    {
+      "path": "package.json",
+      "size": 985,
+      "sha256": "11f41e1be9c2e3b3483ee2d36e4f2f7bf01aa3cc1836fc94fb1535a8cb696d3c"
+    },
+    {
+      "path": "product-cache.js",
+      "size": 5221,
+      "sha256": "423f425c2ff5ee7e858295abd0b782770e55efe7e8aa14ee06e480bb3aabf951"
+    },
+    {
+      "path": "public/account-identities.js",
+      "size": 5769,
+      "sha256": "ec2a959df2db48625ade4ad2dc08c7803b582d7136045ae6d5f72686f1e0b920"
+    },
+    {
+      "path": "public/app-url.js",
+      "size": 1535,
+      "sha256": "b8326ed65aa22688bf4345dee328e0d5927ea8b64a012eee83950c2e272c4bb8"
+    },
+    {
+      "path": "public/app.js",
+      "size": 9779,
+      "sha256": "005e2594ea66550d9c053c620a7fcb7da73859e3247374022a1691d14ef268d1"
+    },
+    {
+      "path": "public/capture-core.js",
+      "size": 23735,
+      "sha256": "5f3b7bb885cb7b156be66318b1848d3ca1c393a50562d4bf151afd2e519ac252"
+    },
+    {
+      "path": "public/draft-state.js",
+      "size": 5406,
+      "sha256": "55b24977720d9cd09bc56627603bcef8743a180cc26e280fc31558652c9cb7b7"
+    },
+    {
+      "path": "public/enrich.html",
+      "size": 51985,
+      "sha256": "603c201e7026aa071b9059abc632b2e0d38ad3b1e9870ca7f1b6a6d4340508ff"
+    },
+    {
+      "path": "public/favicon.png",
+      "size": 519,
+      "sha256": "bfef6dcff498a8f75fd186fe0de61512cd0702b731fa58324b635bdf691df43f"
+    },
+    {
+      "path": "public/icon-192.png",
+      "size": 2047,
+      "sha256": "a7f20f30d998fe32dc4d2598bf7cd8f41e0f78d74bd3870c8e678f343bf10f66"
+    },
+    {
+      "path": "public/icon-512.png",
+      "size": 5651,
+      "sha256": "c357780ccee534bd9ba9eec366e2e6d55ede039ca6c3a120b96897ad25dabb07"
+    },
+    {
+      "path": "public/index.html",
+      "size": 12425,
+      "sha256": "ce4d4e49503d0d82e45960c9c6356dc334ef9541d457163b0d05b14cbfdd21b9"
+    },
+    {
+      "path": "public/invite.html",
+      "size": 6767,
+      "sha256": "6f65f7974e2506aaf4d4ecc8f668e2daa59c2935194da2a2dbe73b676c3687f3"
+    },
+    {
+      "path": "public/item.html",
+      "size": 66248,
+      "sha256": "7f4bc1d98d0ce89ad4799ec9e5126fb6b8c994e5c3ca659753bdba0bf9bf2266"
+    },
+    {
+      "path": "public/items.html",
+      "size": 19629,
+      "sha256": "374ec0348cccef573639ede47cffe0e163367c9690dd56613cc585b3e1326d49"
+    },
+    {
+      "path": "public/location.html",
+      "size": 15243,
+      "sha256": "0f12d0ccd968eb1a603e589df368f5c1a95294502112bb0f610b1aea881d1e3a"
+    },
+    {
+      "path": "public/locations.html",
+      "size": 11497,
+      "sha256": "f3132da919bba25654f2913e497a4ce0b7caec9682779a969912a9d199c0f27f"
+    },
+    {
+      "path": "public/manifest.json",
+      "size": 516,
+      "sha256": "12a718568fc67a863aac483603e26e4c0becf6737c1adeb72468d819983152aa"
+    },
+    {
+      "path": "public/niimprint.js",
+      "size": 6476,
+      "sha256": "c1287313ee77cbb7251db50f5ea1a5c6d6678154d3c5ba094b13b85f8d001480"
+    },
+    {
+      "path": "public/nutrients.html",
+      "size": 15396,
+      "sha256": "cd2cc59ae3a0b4e1414dd7d7b9353a2f519743df0e5f613699bde468bc31c1ac"
+    },
+    {
+      "path": "public/onboarding.html",
+      "size": 6797,
+      "sha256": "9a7435337c20f5ec7558700c8307a22919d59381fb8b96c5a4d898926abfed9a"
+    },
+    {
+      "path": "public/pending.html",
+      "size": 7264,
+      "sha256": "628e02285671febd3a0852e34c56419fe368980374837bc7b3f8a9d6f371fde4"
+    },
+    {
+      "path": "public/scan.html",
+      "size": 98597,
+      "sha256": "a44ccb6a1b04febf7bbd05d44bb44be27249c7b739dd741fcbedd80a20b4fb88"
+    },
+    {
+      "path": "public/scanning-worker.js",
+      "size": 12309,
+      "sha256": "1273820994c684720de28724f677464fd8508fbf9bfcd4b462450715e29d860c"
+    },
+    {
+      "path": "public/settings.html",
+      "size": 35267,
+      "sha256": "e0bc68035c8a29f79a962fe67f03f88449530ae34868c6e2932dafed47c24c3a"
+    },
+    {
+      "path": "public/shopping.html",
+      "size": 12567,
+      "sha256": "7a482295a129570ceb8f6ff6130c5ff5efe483fdef1bda63a0efe35b1f943709"
+    },
+    {
+      "path": "public/style.css",
+      "size": 27360,
+      "sha256": "91baac5ba41f60a68a6b6afc3a2dcb9fd91053c7c703701129207104b517b1a9"
+    },
+    {
+      "path": "public/sw.js",
+      "size": 3404,
+      "sha256": "59a2767812f17a5cea57b6e465f83a2f99579a0ef70dced8c1d73efb5c051de8"
+    },
+    {
+      "path": "public/vendor/html5-qrcode.min.js",
+      "size": 375364,
+      "sha256": "660b12437b1d747e3e68b8be0685c08cb728140110ad213f167b14b66f8b1d8e"
+    },
+    {
+      "path": "public/vendor/leaflet.min.css",
+      "size": 10879,
+      "sha256": "b570abbda963c60b4de4b4ff4b26f9326f53fb2ccf1461fdf0955ca094fb2539"
+    },
+    {
+      "path": "public/vendor/leaflet.min.js",
+      "size": 147171,
+      "sha256": "5c9aecfc30e4564519dbdcddcc53a418227dcc7568e619e9762ddcec7609ed47"
+    },
+    {
+      "path": "public/vendor/niimbluelib.min.js",
+      "size": 95375,
+      "sha256": "34b41c27ae0cf57d87286bec8f59026c17b7eb764157f27bdb60e7c472d721ab"
+    },
+    {
+      "path": "public/vendor/quagga2.min.js",
+      "size": 156608,
+      "sha256": "ae6c469103c5d427625a9a4c41175bd15420a14aa5579ea57dc1571d42346f4d"
+    },
+    {
+      "path": "resolution-core.js",
+      "size": 7953,
+      "sha256": "bccaee95ae80c40605ca262cac702a82b77b4961fe66ab14b4cbb4ac06589606"
+    },
+    {
+      "path": "scripts/audit-integration.js",
+      "size": 31160,
+      "sha256": "ceb7d834787f96c2aad574d0bc94fb4928e6925f299f1b24aab58f896d7dfba0"
+    },
+    {
+      "path": "scripts/generate_barcode_fixtures.py",
+      "size": 9080,
+      "sha256": "1d3c702b6a134b09c8f64458ddbeb6136f77dcff12ed67f342d83094d3b46129"
+    },
+    {
+      "path": "scripts/import-stash.js",
+      "size": 15884,
+      "sha256": "0f5c534befa52f1ef76c96f897fbacb24985dc7419bd4f2a4533f595475850d4"
+    },
+    {
+      "path": "scripts/migrate.js",
+      "size": 2175,
+      "sha256": "c7a8860724ef94ca094eea95d6a6b3b2360110859b2bc8533f0dc1d2f8a0f92e"
+    },
+    {
+      "path": "scripts/stage-ha-package.js",
+      "size": 16110,
+      "sha256": "52700eab7c6671b671792e4c47fab2f0d4a752b60bff12ba2c1ed03df9b73281"
+    },
+    {
+      "path": "selftest.js",
+      "size": 11236,
+      "sha256": "37958661473a88414897e08f8103c29da105a89b709e8f76f64e89656090896c"
+    },
+    {
+      "path": "server.js",
+      "size": 108056,
+      "sha256": "cede272dc0dac58feabe5a9f16cd48a60f5ce0896a82fbd07aa1eb3e1fb85414"
+    },
+    {
+      "path": "tests/backend-hardening.test.js",
+      "size": 39237,
+      "sha256": "75ec1e2343a3a4ebb5cef221cdce32ad52100c486397989287e7e7ffe32da296"
+    },
+    {
+      "path": "tests/barcode-context.test.js",
+      "size": 3771,
+      "sha256": "ca8bbed049776a05ebf3ef9433ea0cabb79cc15f7770e73649a6dd1a81547078"
+    },
+    {
+      "path": "tests/barcode-hardening-contract.test.js",
+      "size": 6174,
+      "sha256": "d3fe5ef4b573a5bb476d3f241aa56f0a503cd1cc7b13053814e408f03e21d1f3"
+    },
+    {
+      "path": "tests/capture-core.test.js",
+      "size": 18503,
+      "sha256": "cc5fba27503725fed846cd3bbd420af8a623dfb7381e913e4e839d87e48de4b9"
+    },
+    {
+      "path": "tests/container-foundation.test.js",
+      "size": 6023,
+      "sha256": "62491af83c35e1aaa20963d5d9c0469e9599b0983177de6e20c8b415bb41041e"
+    },
+    {
+      "path": "tests/database-config.test.js",
+      "size": 1711,
+      "sha256": "43ca9cb6d69faf4fb818cb80110882c67df8347163cc55e9b7f8f9292b9c049b"
+    },
+    {
+      "path": "tests/dependency-hardening.test.js",
+      "size": 2101,
+      "sha256": "62cf3fdae08054f409a0ddd459fe24570cceee50caee53cdd7bafcb9cdd990b4"
+    },
+    {
+      "path": "tests/draft-state.test.js",
+      "size": 7516,
+      "sha256": "a23b86a7c3b194b79161cf79f12f40582e4812790f124e73310ab124b4bc2a86"
+    },
+    {
+      "path": "tests/fixtures/barcodes/README.md",
+      "size": 955,
+      "sha256": "322684e5b68bc87087b3fe4edcbad7ec79e21427ffa9613a496cc8d51fbdb5be"
+    },
+    {
+      "path": "tests/fixtures/barcodes/ean13_clean_5901234123457.png",
+      "size": 1385,
+      "sha256": "b79b741ae759056bfda9ad7792849f4ebe4f81202ed679b0c84f9d095a6713a3"
+    },
+    {
+      "path": "tests/fixtures/barcodes/ean13_low_contrast_4006381333931.png",
+      "size": 664,
+      "sha256": "b3dd16955206e3201135359dcc00ffc8cfdad486e20335d1fac492ffa2089b2a"
+    },
+    {
+      "path": "tests/fixtures/barcodes/invalid_non_barcode_noise.png",
+      "size": 9124,
+      "sha256": "0b9b61d517283ccdbd7fabe86aa441dc1a26977947e5536db83f08f068d47bb4"
+    },
+    {
+      "path": "tests/fixtures/barcodes/manifest.json",
+      "size": 710,
+      "sha256": "8ea16bf6028174239c46c665456994b8271fb7ac51df875de5d0057b1afd2019"
+    },
+    {
+      "path": "tests/frontend-hardening.test.js",
+      "size": 33139,
+      "sha256": "bf279986c00c3fa6092cdb90f9b529a32fb0b675447e74467ff7a32e3752aaec"
+    },
+    {
+      "path": "tests/ha-account-ui.test.js",
+      "size": 14399,
+      "sha256": "c7e736bea33c684c3eb7cc77208ffa254c83005fb39b1047e5ee65b06646a464"
+    },
+    {
+      "path": "tests/ha-auth.test.js",
+      "size": 19792,
+      "sha256": "17a7f71e6d416cb9e1f0200659a4f2d123655a1d44ca47d7f3d882b28b435af8"
+    },
+    {
+      "path": "tests/ha-bootstrap.test.js",
+      "size": 5414,
+      "sha256": "45ba7a09a0a3743a862bc83f55d87665090d244e6e7c835b3b1a0e714ef81c93"
+    },
+    {
+      "path": "tests/ha-config.test.js",
+      "size": 2401,
+      "sha256": "82f89160b96b35fe8c66a60031f9a491b790e571bbf47f364b9769f033e933ec"
+    },
+    {
+      "path": "tests/ha-connection.test.js",
+      "size": 3493,
+      "sha256": "4dd029b7c4acdd4e98271b81123f394a424d8939c907e07095131ba238952491"
+    },
+    {
+      "path": "tests/ha-html-pages.test.js",
+      "size": 2698,
+      "sha256": "e2bbbafb0b86af064817ddb6d1247de4b10e036c5a60a296d3233b2fd2b886fa"
+    },
+    {
+      "path": "tests/ha-ingress.test.js",
+      "size": 3179,
+      "sha256": "d51f69ab54f478b40a61787d933353c5afbbbf31d046ee519f9ebf3bbd119377"
+    },
+    {
+      "path": "tests/ha-linking.test.js",
+      "size": 18695,
+      "sha256": "8b6601d361086d94e079695b7db6701c2e017d78e8a4972a40b3fd093809fec6"
+    },
+    {
+      "path": "tests/ha-package.test.js",
+      "size": 9993,
+      "sha256": "c64ccf6f2495df9d4e13a5d2f0306938be1e9f4ef5a8fc07b9e0b59990c999a8"
+    },
+    {
+      "path": "tests/ha-prefix-frontend.test.js",
+      "size": 9582,
+      "sha256": "6bbe3b33bff8859dbf71eadcf4baf16606f0db411a53d81b08c8aabeb93be210"
+    },
+    {
+      "path": "tests/ha-provider.test.js",
+      "size": 18567,
+      "sha256": "82f9ae6abc4c889ad3ace54c2b9d8dc1bfb3fdd5f3c8aeb57179514f342afff9"
+    },
+    {
+      "path": "tests/ha-release-envelope.test.js",
+      "size": 7762,
+      "sha256": "0514b2c902e5a0d4a9067db9a2f0f7adc59610e26be1b9645e4b5cb15344cb79"
+    },
+    {
+      "path": "tests/ha-runtime.test.js",
+      "size": 1820,
+      "sha256": "65c411a7284fef7ecf09c83fed19ffc692672a49d222a17b129b6b7b7a9fe326"
+    },
+    {
+      "path": "tests/ha-schema.test.js",
+      "size": 5593,
+      "sha256": "ebaa7c32a7329ff6a893eaafa5aebc391054ba700c1502e7a32289d59d8eff9e"
+    },
+    {
+      "path": "tests/ha-stage-package.test.js",
+      "size": 16861,
+      "sha256": "ab07d7ddb52eac31e3f274a213e4ad54dbc3c4e07654a1835919beca96906311"
+    },
+    {
+      "path": "tests/identity-store.test.js",
+      "size": 17413,
+      "sha256": "ba4b8e4f3358b40f661c7ed50110d5a42029706b487c5379afe4285153a2ade5"
+    },
+    {
+      "path": "tests/product-cache.test.js",
+      "size": 5109,
+      "sha256": "4138676d0ebeea76a757eefb05ebeef1898aecd625a60a2f77f8b85e2b041c93"
+    },
+    {
+      "path": "tests/resolution-core.test.js",
+      "size": 8464,
+      "sha256": "9218298c6de049492f90ebb3e557e929017b3ea5e4d8548ff032eaec1de56df7"
+    },
+    {
+      "path": "tests/scanner-flow-contract.test.js",
+      "size": 16177,
+      "sha256": "003d6bfc0b95e8ed539fd4afeb3fc74bfd8dccd7d06a56c25d63818d36704bc3"
+    },
+    {
+      "path": "tests/selftest-output.test.js",
+      "size": 1744,
+      "sha256": "0773e862056aeeac6e74a9e380e13a9cc0193926340e0fe348c51f4de1166cb7"
+    }
+  ],
+  "files": [
+    {
+      "path": "atlasso/.dockerignore",
+      "size": 268,
+      "sha256": "9b4c1c9ba6e3cdf9e40e98246f035ab686ee1633416b428eceea04a5cf238863"
+    },
+    {
+      "path": "atlasso/Dockerfile",
+      "size": 2749,
+      "sha256": "cf26f1dd89bf81121c888f319843a7bd77348283037d66fe324afc0cbe3518af"
+    },
+    {
+      "path": "atlasso/atlasso-id.js",
+      "size": 1507,
+      "sha256": "8ffcfcabb5860542a87dc0f6740ca6cc3f73a49b3c57a7319f3e7bd69b0993e4"
+    },
+    {
+      "path": "atlasso/auth-hardening.test.js",
+      "size": 13172,
+      "sha256": "46929f97708728f99325ca741579dd2353e116a128b26d14a7a0e30c166a8b87"
+    },
+    {
+      "path": "atlasso/auth.js",
+      "size": 30887,
+      "sha256": "526fd962a0e47121c58165c6009af6f2e2db56250460c9e224f9e67b75635a46"
+    },
+    {
+      "path": "atlasso/build.yaml",
+      "size": 156,
+      "sha256": "440d343991cdbd6887df4f401feeca5a175faacd5baeedcef9d4d189c34ede63"
+    },
+    {
+      "path": "atlasso/config.yaml",
+      "size": 1115,
+      "sha256": "2631def100a9ef72dad0f0b6f0e09dfde40105aec1779aeec5e93b14d1afc5cb"
+    },
+    {
+      "path": "atlasso/db.js",
+      "size": 13884,
+      "sha256": "ed1a63592152d2daff4c13b766bc028fa9e39dd63a8e990c3768c9b06ae046a1"
+    },
+    {
+      "path": "atlasso/ha-config.js",
+      "size": 2286,
+      "sha256": "17b3d1b0bf8fc4d8eb434d369d879ffa55c87aeb94283ae2edc16178d4367e00"
+    },
+    {
+      "path": "atlasso/ha-connection.js",
+      "size": 1869,
+      "sha256": "31161a514186c083fb23bbd32a3cd4077697ea91cdfbddb76fe103cab7613ec0"
+    },
+    {
+      "path": "atlasso/ha-ingress.js",
+      "size": 1678,
+      "sha256": "224e0724ba4eb788b04bff307dd64b3a696aedfc9a54fed8fe0b6e5b451e0565"
+    },
+    {
+      "path": "atlasso/ha-package/.qualification/atlasso/build.yaml",
+      "size": 156,
+      "sha256": "440d343991cdbd6887df4f401feeca5a175faacd5baeedcef9d4d189c34ede63"
+    },
+    {
+      "path": "atlasso/ha-package/.qualification/atlasso/config.yaml",
+      "size": 1095,
+      "sha256": "a2143c406204c6db101e03bb631d8b3ad9000d67be904a3d5515831857b6f4d7"
+    },
+    {
+      "path": "atlasso/ha-package/bootstrap.py",
+      "size": 10890,
+      "sha256": "f15fbe2c0bf7e04704bfc77e632612dcef0d84d5d120f1ed43d73209a3319a4a"
+    },
+    {
+      "path": "atlasso/ha-package/launcher.js",
+      "size": 4497,
+      "sha256": "323a7536dff8783e27fb6a4dbbd01eff50a0e5b35f289e8e33c589464b556992"
+    },
+    {
+      "path": "atlasso/ha-package/options.js",
+      "size": 2855,
+      "sha256": "0427ed9c3850f9f6f3f4efbf43d91af86be4ed22d65901c4be91a689c258efee"
+    },
+    {
+      "path": "atlasso/ha-package/pilot-ca.crt",
+      "size": 1513,
+      "sha256": "49638680e73e0dbaa077aed5014fd3c589953291f8de814b4d87be8eb5b53984"
+    },
+    {
+      "path": "atlasso/ha-package/repository.yaml",
+      "size": 89,
+      "sha256": "f5f470f55f6e39d9c8bde156765e79511a91ad8a21b31e00bf1b8aa722a39951"
+    },
+    {
+      "path": "atlasso/ha-package/staging.json",
+      "size": 525,
+      "sha256": "35d4ce2e08986f56461ba37fe4cc055a46803f3d7f370a1a1b4eac2c984f4c7d"
+    },
+    {
+      "path": "atlasso/ha-provider.js",
+      "size": 8484,
+      "sha256": "c2c557a51e2c04b189b06ff7a7ef4fd999f587dfc3e3965f1aa566efb94fc8f6"
+    },
+    {
+      "path": "atlasso/ha-runtime.js",
+      "size": 1713,
+      "sha256": "13b424360e8a0d7e8f4e66506b06e7d48c7526e6272afa7fd5827fa9a9c6c753"
+    },
+    {
+      "path": "atlasso/ha-schema.js",
+      "size": 3421,
+      "sha256": "54c787b7af8220b35cd24448d6cc0ab4989d1ec8d8ad5e3234f8d1749b632fdd"
+    },
+    {
+      "path": "atlasso/html-pages.js",
+      "size": 2037,
+      "sha256": "4a19be296f513c076b636620199aa37780bcc0dbb91c8499a6485a9e18edbfda"
+    },
+    {
+      "path": "atlasso/identity-store.js",
+      "size": 6783,
+      "sha256": "adc1ae9621ca2d9c3c0e54ad627fbf3586c0d3ed6b770b384edd2e003ad1a692"
+    },
+    {
+      "path": "atlasso/lookup-plugins.js",
+      "size": 11292,
+      "sha256": "aa04e13a6089ff44758f243dfb2c4c8dfbfa71a639eebac123b4eb2dd073d4a6"
+    },
+    {
+      "path": "atlasso/migrations/001_initial.sql",
+      "size": 9995,
+      "sha256": "2c78ffe664e29b8309f7f7b5df9125d15bf34fd79dc4bc5c5be9e4eed26e8871"
+    },
+    {
+      "path": "atlasso/migrations/002_spaces_geo.sql",
+      "size": 204,
+      "sha256": "6611ea1f5a180cd5b965e60ed379634300f013a796c4fd0e0e3a18774cc20e72"
+    },
+    {
+      "path": "atlasso/migrations/003_plant_module.sql",
+      "size": 6540,
+      "sha256": "99e8e7f5ae815685abf8454c5e665406a7f3239eafa2f50468040fbce85330a2"
+    },
+    {
+      "path": "atlasso/migrations/004_space_sharing.sql",
+      "size": 3593,
+      "sha256": "93b6d6dcd3dcde446a67161294d481237452cbd8113929512d4b3fb0ed547d39"
+    },
+    {
+      "path": "atlasso/migrations/005_auth_identities.sql",
+      "size": 1732,
+      "sha256": "20761439a506a3ae4a701497b449caf74b88bff91a98f4a2e394c372143c77c2"
+    },
+    {
+      "path": "atlasso/openfoodfacts.js",
+      "size": 8021,
+      "sha256": "66750366d871056aa0323b578ae3d8d71c51327debb54560baa80154bfa43a14"
+    },
+    {
+      "path": "atlasso/package-lock.json",
+      "size": 103271,
+      "sha256": "dc46bf77feeb289297ed8ad5e25eb9ca6d22968a87a83f8fbf818aefcb0e4235"
+    },
+    {
+      "path": "atlasso/package.json",
+      "size": 985,
+      "sha256": "11f41e1be9c2e3b3483ee2d36e4f2f7bf01aa3cc1836fc94fb1535a8cb696d3c"
+    },
+    {
+      "path": "atlasso/product-cache.js",
+      "size": 5221,
+      "sha256": "423f425c2ff5ee7e858295abd0b782770e55efe7e8aa14ee06e480bb3aabf951"
+    },
+    {
+      "path": "atlasso/public/account-identities.js",
+      "size": 5769,
+      "sha256": "ec2a959df2db48625ade4ad2dc08c7803b582d7136045ae6d5f72686f1e0b920"
+    },
+    {
+      "path": "atlasso/public/app-url.js",
+      "size": 1535,
+      "sha256": "b8326ed65aa22688bf4345dee328e0d5927ea8b64a012eee83950c2e272c4bb8"
+    },
+    {
+      "path": "atlasso/public/app.js",
+      "size": 9779,
+      "sha256": "005e2594ea66550d9c053c620a7fcb7da73859e3247374022a1691d14ef268d1"
+    },
+    {
+      "path": "atlasso/public/capture-core.js",
+      "size": 23735,
+      "sha256": "5f3b7bb885cb7b156be66318b1848d3ca1c393a50562d4bf151afd2e519ac252"
+    },
+    {
+      "path": "atlasso/public/draft-state.js",
+      "size": 5406,
+      "sha256": "55b24977720d9cd09bc56627603bcef8743a180cc26e280fc31558652c9cb7b7"
+    },
+    {
+      "path": "atlasso/public/enrich.html",
+      "size": 51985,
+      "sha256": "603c201e7026aa071b9059abc632b2e0d38ad3b1e9870ca7f1b6a6d4340508ff"
+    },
+    {
+      "path": "atlasso/public/favicon.png",
+      "size": 519,
+      "sha256": "bfef6dcff498a8f75fd186fe0de61512cd0702b731fa58324b635bdf691df43f"
+    },
+    {
+      "path": "atlasso/public/icon-192.png",
+      "size": 2047,
+      "sha256": "a7f20f30d998fe32dc4d2598bf7cd8f41e0f78d74bd3870c8e678f343bf10f66"
+    },
+    {
+      "path": "atlasso/public/icon-512.png",
+      "size": 5651,
+      "sha256": "c357780ccee534bd9ba9eec366e2e6d55ede039ca6c3a120b96897ad25dabb07"
+    },
+    {
+      "path": "atlasso/public/index.html",
+      "size": 12425,
+      "sha256": "ce4d4e49503d0d82e45960c9c6356dc334ef9541d457163b0d05b14cbfdd21b9"
+    },
+    {
+      "path": "atlasso/public/invite.html",
+      "size": 6767,
+      "sha256": "6f65f7974e2506aaf4d4ecc8f668e2daa59c2935194da2a2dbe73b676c3687f3"
+    },
+    {
+      "path": "atlasso/public/item.html",
+      "size": 66248,
+      "sha256": "7f4bc1d98d0ce89ad4799ec9e5126fb6b8c994e5c3ca659753bdba0bf9bf2266"
+    },
+    {
+      "path": "atlasso/public/items.html",
+      "size": 19629,
+      "sha256": "374ec0348cccef573639ede47cffe0e163367c9690dd56613cc585b3e1326d49"
+    },
+    {
+      "path": "atlasso/public/location.html",
+      "size": 15243,
+      "sha256": "0f12d0ccd968eb1a603e589df368f5c1a95294502112bb0f610b1aea881d1e3a"
+    },
+    {
+      "path": "atlasso/public/locations.html",
+      "size": 11497,
+      "sha256": "f3132da919bba25654f2913e497a4ce0b7caec9682779a969912a9d199c0f27f"
+    },
+    {
+      "path": "atlasso/public/manifest.json",
+      "size": 516,
+      "sha256": "12a718568fc67a863aac483603e26e4c0becf6737c1adeb72468d819983152aa"
+    },
+    {
+      "path": "atlasso/public/niimprint.js",
+      "size": 6476,
+      "sha256": "c1287313ee77cbb7251db50f5ea1a5c6d6678154d3c5ba094b13b85f8d001480"
+    },
+    {
+      "path": "atlasso/public/nutrients.html",
+      "size": 15396,
+      "sha256": "cd2cc59ae3a0b4e1414dd7d7b9353a2f519743df0e5f613699bde468bc31c1ac"
+    },
+    {
+      "path": "atlasso/public/onboarding.html",
+      "size": 6797,
+      "sha256": "9a7435337c20f5ec7558700c8307a22919d59381fb8b96c5a4d898926abfed9a"
+    },
+    {
+      "path": "atlasso/public/pending.html",
+      "size": 7264,
+      "sha256": "628e02285671febd3a0852e34c56419fe368980374837bc7b3f8a9d6f371fde4"
+    },
+    {
+      "path": "atlasso/public/scan.html",
+      "size": 98597,
+      "sha256": "a44ccb6a1b04febf7bbd05d44bb44be27249c7b739dd741fcbedd80a20b4fb88"
+    },
+    {
+      "path": "atlasso/public/scanning-worker.js",
+      "size": 12309,
+      "sha256": "1273820994c684720de28724f677464fd8508fbf9bfcd4b462450715e29d860c"
+    },
+    {
+      "path": "atlasso/public/settings.html",
+      "size": 35267,
+      "sha256": "e0bc68035c8a29f79a962fe67f03f88449530ae34868c6e2932dafed47c24c3a"
+    },
+    {
+      "path": "atlasso/public/shopping.html",
+      "size": 12567,
+      "sha256": "7a482295a129570ceb8f6ff6130c5ff5efe483fdef1bda63a0efe35b1f943709"
+    },
+    {
+      "path": "atlasso/public/style.css",
+      "size": 27360,
+      "sha256": "91baac5ba41f60a68a6b6afc3a2dcb9fd91053c7c703701129207104b517b1a9"
+    },
+    {
+      "path": "atlasso/public/sw.js",
+      "size": 3404,
+      "sha256": "59a2767812f17a5cea57b6e465f83a2f99579a0ef70dced8c1d73efb5c051de8"
+    },
+    {
+      "path": "atlasso/public/vendor/html5-qrcode.min.js",
+      "size": 375364,
+      "sha256": "660b12437b1d747e3e68b8be0685c08cb728140110ad213f167b14b66f8b1d8e"
+    },
+    {
+      "path": "atlasso/public/vendor/leaflet.min.css",
+      "size": 10879,
+      "sha256": "b570abbda963c60b4de4b4ff4b26f9326f53fb2ccf1461fdf0955ca094fb2539"
+    },
+    {
+      "path": "atlasso/public/vendor/leaflet.min.js",
+      "size": 147171,
+      "sha256": "5c9aecfc30e4564519dbdcddcc53a418227dcc7568e619e9762ddcec7609ed47"
+    },
+    {
+      "path": "atlasso/public/vendor/niimbluelib.min.js",
+      "size": 95375,
+      "sha256": "34b41c27ae0cf57d87286bec8f59026c17b7eb764157f27bdb60e7c472d721ab"
+    },
+    {
+      "path": "atlasso/public/vendor/quagga2.min.js",
+      "size": 156608,
+      "sha256": "ae6c469103c5d427625a9a4c41175bd15420a14aa5579ea57dc1571d42346f4d"
+    },
+    {
+      "path": "atlasso/resolution-core.js",
+      "size": 7953,
+      "sha256": "bccaee95ae80c40605ca262cac702a82b77b4961fe66ab14b4cbb4ac06589606"
+    },
+    {
+      "path": "atlasso/scripts/audit-integration.js",
+      "size": 31160,
+      "sha256": "ceb7d834787f96c2aad574d0bc94fb4928e6925f299f1b24aab58f896d7dfba0"
+    },
+    {
+      "path": "atlasso/scripts/generate_barcode_fixtures.py",
+      "size": 9080,
+      "sha256": "1d3c702b6a134b09c8f64458ddbeb6136f77dcff12ed67f342d83094d3b46129"
+    },
+    {
+      "path": "atlasso/scripts/import-stash.js",
+      "size": 15884,
+      "sha256": "0f5c534befa52f1ef76c96f897fbacb24985dc7419bd4f2a4533f595475850d4"
+    },
+    {
+      "path": "atlasso/scripts/migrate.js",
+      "size": 2175,
+      "sha256": "c7a8860724ef94ca094eea95d6a6b3b2360110859b2bc8533f0dc1d2f8a0f92e"
+    },
+    {
+      "path": "atlasso/scripts/stage-ha-package.js",
+      "size": 16110,
+      "sha256": "52700eab7c6671b671792e4c47fab2f0d4a752b60bff12ba2c1ed03df9b73281"
+    },
+    {
+      "path": "atlasso/selftest.js",
+      "size": 11236,
+      "sha256": "37958661473a88414897e08f8103c29da105a89b709e8f76f64e89656090896c"
+    },
+    {
+      "path": "atlasso/server.js",
+      "size": 108056,
+      "sha256": "cede272dc0dac58feabe5a9f16cd48a60f5ce0896a82fbd07aa1eb3e1fb85414"
+    },
+    {
+      "path": "atlasso/tests/backend-hardening.test.js",
+      "size": 39237,
+      "sha256": "75ec1e2343a3a4ebb5cef221cdce32ad52100c486397989287e7e7ffe32da296"
+    },
+    {
+      "path": "atlasso/tests/barcode-context.test.js",
+      "size": 3771,
+      "sha256": "ca8bbed049776a05ebf3ef9433ea0cabb79cc15f7770e73649a6dd1a81547078"
+    },
+    {
+      "path": "atlasso/tests/barcode-hardening-contract.test.js",
+      "size": 6174,
+      "sha256": "d3fe5ef4b573a5bb476d3f241aa56f0a503cd1cc7b13053814e408f03e21d1f3"
+    },
+    {
+      "path": "atlasso/tests/capture-core.test.js",
+      "size": 18503,
+      "sha256": "cc5fba27503725fed846cd3bbd420af8a623dfb7381e913e4e839d87e48de4b9"
+    },
+    {
+      "path": "atlasso/tests/container-foundation.test.js",
+      "size": 6023,
+      "sha256": "62491af83c35e1aaa20963d5d9c0469e9599b0983177de6e20c8b415bb41041e"
+    },
+    {
+      "path": "atlasso/tests/database-config.test.js",
+      "size": 1711,
+      "sha256": "43ca9cb6d69faf4fb818cb80110882c67df8347163cc55e9b7f8f9292b9c049b"
+    },
+    {
+      "path": "atlasso/tests/dependency-hardening.test.js",
+      "size": 2101,
+      "sha256": "62cf3fdae08054f409a0ddd459fe24570cceee50caee53cdd7bafcb9cdd990b4"
+    },
+    {
+      "path": "atlasso/tests/draft-state.test.js",
+      "size": 7516,
+      "sha256": "a23b86a7c3b194b79161cf79f12f40582e4812790f124e73310ab124b4bc2a86"
+    },
+    {
+      "path": "atlasso/tests/fixtures/barcodes/README.md",
+      "size": 955,
+      "sha256": "322684e5b68bc87087b3fe4edcbad7ec79e21427ffa9613a496cc8d51fbdb5be"
+    },
+    {
+      "path": "atlasso/tests/fixtures/barcodes/ean13_clean_5901234123457.png",
+      "size": 1385,
+      "sha256": "b79b741ae759056bfda9ad7792849f4ebe4f81202ed679b0c84f9d095a6713a3"
+    },
+    {
+      "path": "atlasso/tests/fixtures/barcodes/ean13_low_contrast_4006381333931.png",
+      "size": 664,
+      "sha256": "b3dd16955206e3201135359dcc00ffc8cfdad486e20335d1fac492ffa2089b2a"
+    },
+    {
+      "path": "atlasso/tests/fixtures/barcodes/invalid_non_barcode_noise.png",
+      "size": 9124,
+      "sha256": "0b9b61d517283ccdbd7fabe86aa441dc1a26977947e5536db83f08f068d47bb4"
+    },
+    {
+      "path": "atlasso/tests/fixtures/barcodes/manifest.json",
+      "size": 710,
+      "sha256": "8ea16bf6028174239c46c665456994b8271fb7ac51df875de5d0057b1afd2019"
+    },
+    {
+      "path": "atlasso/tests/frontend-hardening.test.js",
+      "size": 33139,
+      "sha256": "bf279986c00c3fa6092cdb90f9b529a32fb0b675447e74467ff7a32e3752aaec"
+    },
+    {
+      "path": "atlasso/tests/ha-account-ui.test.js",
+      "size": 14399,
+      "sha256": "c7e736bea33c684c3eb7cc77208ffa254c83005fb39b1047e5ee65b06646a464"
+    },
+    {
+      "path": "atlasso/tests/ha-auth.test.js",
+      "size": 19792,
+      "sha256": "17a7f71e6d416cb9e1f0200659a4f2d123655a1d44ca47d7f3d882b28b435af8"
+    },
+    {
+      "path": "atlasso/tests/ha-bootstrap.test.js",
+      "size": 5414,
+      "sha256": "45ba7a09a0a3743a862bc83f55d87665090d244e6e7c835b3b1a0e714ef81c93"
+    },
+    {
+      "path": "atlasso/tests/ha-config.test.js",
+      "size": 2401,
+      "sha256": "82f89160b96b35fe8c66a60031f9a491b790e571bbf47f364b9769f033e933ec"
+    },
+    {
+      "path": "atlasso/tests/ha-connection.test.js",
+      "size": 3493,
+      "sha256": "4dd029b7c4acdd4e98271b81123f394a424d8939c907e07095131ba238952491"
+    },
+    {
+      "path": "atlasso/tests/ha-html-pages.test.js",
+      "size": 2698,
+      "sha256": "e2bbbafb0b86af064817ddb6d1247de4b10e036c5a60a296d3233b2fd2b886fa"
+    },
+    {
+      "path": "atlasso/tests/ha-ingress.test.js",
+      "size": 3179,
+      "sha256": "d51f69ab54f478b40a61787d933353c5afbbbf31d046ee519f9ebf3bbd119377"
+    },
+    {
+      "path": "atlasso/tests/ha-linking.test.js",
+      "size": 18695,
+      "sha256": "8b6601d361086d94e079695b7db6701c2e017d78e8a4972a40b3fd093809fec6"
+    },
+    {
+      "path": "atlasso/tests/ha-package.test.js",
+      "size": 9993,
+      "sha256": "c64ccf6f2495df9d4e13a5d2f0306938be1e9f4ef5a8fc07b9e0b59990c999a8"
+    },
+    {
+      "path": "atlasso/tests/ha-prefix-frontend.test.js",
+      "size": 9582,
+      "sha256": "6bbe3b33bff8859dbf71eadcf4baf16606f0db411a53d81b08c8aabeb93be210"
+    },
+    {
+      "path": "atlasso/tests/ha-provider.test.js",
+      "size": 18567,
+      "sha256": "82f9ae6abc4c889ad3ace54c2b9d8dc1bfb3fdd5f3c8aeb57179514f342afff9"
+    },
+    {
+      "path": "atlasso/tests/ha-release-envelope.test.js",
+      "size": 7762,
+      "sha256": "0514b2c902e5a0d4a9067db9a2f0f7adc59610e26be1b9645e4b5cb15344cb79"
+    },
+    {
+      "path": "atlasso/tests/ha-runtime.test.js",
+      "size": 1820,
+      "sha256": "65c411a7284fef7ecf09c83fed19ffc692672a49d222a17b129b6b7b7a9fe326"
+    },
+    {
+      "path": "atlasso/tests/ha-schema.test.js",
+      "size": 5593,
+      "sha256": "ebaa7c32a7329ff6a893eaafa5aebc391054ba700c1502e7a32289d59d8eff9e"
+    },
+    {
+      "path": "atlasso/tests/ha-stage-package.test.js",
+      "size": 16861,
+      "sha256": "ab07d7ddb52eac31e3f274a213e4ad54dbc3c4e07654a1835919beca96906311"
+    },
+    {
+      "path": "atlasso/tests/identity-store.test.js",
+      "size": 17413,
+      "sha256": "ba4b8e4f3358b40f661c7ed50110d5a42029706b487c5379afe4285153a2ade5"
+    },
+    {
+      "path": "atlasso/tests/product-cache.test.js",
+      "size": 5109,
+      "sha256": "4138676d0ebeea76a757eefb05ebeef1898aecd625a60a2f77f8b85e2b041c93"
+    },
+    {
+      "path": "atlasso/tests/resolution-core.test.js",
+      "size": 8464,
+      "sha256": "9218298c6de049492f90ebb3e557e929017b3ea5e4d8548ff032eaec1de56df7"
+    },
+    {
+      "path": "atlasso/tests/scanner-flow-contract.test.js",
+      "size": 16177,
+      "sha256": "003d6bfc0b95e8ed539fd4afeb3fc74bfd8dccd7d06a56c25d63818d36704bc3"
+    },
+    {
+      "path": "atlasso/tests/selftest-output.test.js",
+      "size": 1744,
+      "sha256": "0773e862056aeeac6e74a9e380e13a9cc0193926340e0fe348c51f4de1166cb7"
+    },
+    {
+      "path": "repository.yaml",
+      "size": 89,
+      "sha256": "f5f470f55f6e39d9c8bde156765e79511a91ad8a21b31e00bf1b8aa722a39951"
+    }
+  ]
+}

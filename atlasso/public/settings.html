@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="vendor/leaflet.min.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .settings-section { margin-bottom: 24px; }
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .settings-row[hidden] { display: none; }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-label { font-size: 0.9375rem; }
+    .settings-hint  { font-size: 0.8125rem; color: var(--text-secondary); }
+    .theme-selector {
+      display: flex;
+      gap: 6px;
+    }
+    .theme-chip {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .theme-chip.active {
+      background: var(--accent-dim);
+      border-color: var(--border-accent);
+      color: var(--accent);
+    }
+    .user-profile-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+    }
+    .user-avatar-lg {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .user-avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
+    .space-list-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .space-list-item:last-child { border-bottom: none; }
+    .space-list-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .space-members-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .member-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      color: var(--accent);
+      font-size: 0.625rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1.5px solid var(--bg-card);
+    }
+    .member-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .member-avatars { display: flex; }
+    .space-map {
+      height: 200px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .map-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    /* Override Leaflet's default tile layer for dark mode feel */
+    .leaflet-container { background: #1a1a2e; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <button onclick="history.back()" class="header-icon-btn" title="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h1>Settings</h1>
+  </header>
+
+  <main class="page-content" id="main-content">
+    <div class="loading-overlay"><div class="spinner"></div></div>
+  </main>
+
+  <!-- Edit space modal -->
+  <div class="modal-overlay hidden" id="rename-space-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Edit Space</h2>
+        <button class="modal-close" id="rename-space-close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Space name *</label>
+          <input class="form-input" id="rename-space-name" type="text" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <input class="form-input" id="rename-space-address" type="text" placeholder="e.g. 123 Main St, Springfield">
+        </div>
+        <div class="form-group">
+          <label class="form-label">GPS coordinates</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="form-input" id="rename-space-lat" type="number" step="any" placeholder="Latitude" style="flex:1">
+            <input class="form-input" id="rename-space-lng" type="number" step="any" placeholder="Longitude" style="flex:1">
+            <button class="btn btn-ghost" id="rename-gps-btn" type="button" title="Use my location" style="flex-shrink:0;padding:10px 12px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 2"/></svg>
+            </button>
+          </div>
+          <p class="form-hint" id="rename-gps-hint">Optional. Use the target icon to capture your current GPS position.</p>
+          <div id="rename-space-map" class="space-map" style="display:none"></div>
+          <p class="map-hint" id="rename-map-hint" style="display:none">Drag the pin to adjust the exact position.</p>
+        </div>
+        <div id="rename-space-error" class="hidden" style="color:var(--danger);font-size:0.875rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="rename-space-cancel">Cancel</button>
+        <button class="btn btn-primary" id="rename-space-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add space modal -->
+  <div class="modal-overlay hidden" id="add-space-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Space</h2>
+        <button class="modal-close" id="space-modal-close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Space name *</label>
+          <input class="form-input" id="new-space-name" type="text" placeholder="e.g. Garage" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <input class="form-input" id="new-space-address" type="text" placeholder="e.g. 123 Main St, Springfield">
+        </div>
+        <div class="form-group">
+          <label class="form-label">GPS coordinates</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="form-input" id="new-space-lat" type="number" step="any" placeholder="Latitude" style="flex:1">
+            <input class="form-input" id="new-space-lng" type="number" step="any" placeholder="Longitude" style="flex:1">
+            <button class="btn btn-ghost" id="new-gps-btn" type="button" title="Use my location" style="flex-shrink:0;padding:10px 12px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 2"/></svg>
+            </button>
+          </div>
+          <p class="form-hint" id="new-gps-hint">Optional. Use the target icon to capture your current GPS position.</p>
+          <div id="new-space-map" class="space-map" style="display:none"></div>
+          <p class="map-hint" id="new-map-hint" style="display:none">Drag the pin to adjust the exact position.</p>
+        </div>
+        <div id="space-error" class="hidden" style="color:var(--danger);font-size:0.875rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="space-cancel">Cancel</button>
+        <button class="btn btn-primary" id="space-save">Add Space</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invite modal -->
+  <div class="modal-overlay hidden" id="invite-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Invite to Space</h2>
+        <button class="modal-close" id="invite-modal-close">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.875rem;color:var(--text-secondary);margin:0 0 16px">Share a link with anyone you want to give access to <strong id="invite-space-name"></strong>.</p>
+        <div class="form-group">
+          <label class="form-label">Invite link</label>
+          <div style="display:flex;gap:8px">
+            <input class="form-input" id="invite-link-input" type="text" readonly style="flex:1;font-size:0.8125rem;font-family:monospace">
+            <button class="btn btn-ghost" id="copy-invite-btn" style="flex-shrink:0">Copy</button>
+          </div>
+          <p class="form-hint" id="invite-link-hint">Expires in 7 days.</p>
+        </div>
+        <div id="invite-error" class="hidden" style="color:var(--danger);font-size:0.875rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="invite-modal-cancel">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Members modal -->
+  <div class="modal-overlay hidden" id="members-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="members-modal-title">Members</h2>
+        <button class="modal-close" id="members-modal-close">×</button>
+      </div>
+      <div class="modal-body" id="members-modal-body">
+        <div class="spinner" style="margin:16px auto"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="members-modal-cancel">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav" role="navigation">
+    <a href="./" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+    <a href="locations.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+    <a href="scan.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Scan</span></a>
+    <a href="items.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Items</span></a>
+    <a href="shopping.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span></a>
+  </nav>
+
+  <script src="vendor/leaflet.min.js"></script>
+  <script src="app.js"></script>
+  <script src="account-identities.js"></script>
+  <script>
+
+    let user = null;
+    let settings = null;
+    let spaces = [];
+
+    async function load() {
+      try {
+        const [meData, spacesData] = await Promise.all([
+          api.get('/api/me'),
+          api.get('/api/spaces'),
+        ]);
+        user     = meData.user;
+        settings = meData.settings || { theme: 'dark' };
+        spaces   = spacesData;
+        render();
+      } catch (err) {
+        document.getElementById('main-content').innerHTML =
+          `<div class="empty-state"><p style="color:var(--danger)">${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function render() {
+      const main = document.getElementById('main-content');
+      const theme = settings.theme || 'dark';
+
+      main.innerHTML = `
+        <!-- User profile -->
+        <div class="user-profile-card">
+          <div class="user-avatar-lg" id="avatar">
+            ${user.profile_pic_url
+              ? `<img src="${atlasso.imageSrc(user.profile_pic_url)}" alt="${escapeHtml(user.display_name)}">`
+              : escapeHtml(String(user.display_name || '?').charAt(0).toUpperCase())}
+          </div>
+          <div>
+            <div style="font-weight:600;font-size:0.9375rem">${escapeHtml(user.display_name)}</div>
+            ${user.email ? `<div style="font-size:0.8125rem;color:var(--text-secondary)">${escapeHtml(user.email)}</div>` : ''}
+          </div>
+        </div>
+
+        <!-- Appearance -->
+        <div class="settings-section">
+          <div class="section-title">Appearance</div>
+          <div class="card">
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Theme</div>
+              </div>
+              <div class="theme-selector">
+                <button class="theme-chip ${theme === 'dark' ? 'active' : ''}" data-theme="dark">Dark</button>
+                <button class="theme-chip ${theme === 'light' ? 'active' : ''}" data-theme="light">Light</button>
+                <button class="theme-chip ${theme === 'auto' ? 'active' : ''}" data-theme="auto">Auto</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spaces -->
+        <div class="settings-section">
+          <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">
+            Spaces
+            <button class="btn btn-ghost" id="add-space-btn" style="font-size:0.75rem;padding:4px 10px;height:28px">+ Add</button>
+          </div>
+          <div class="card">
+            ${spaces.length ? spaces.map(s => `
+              <div class="space-list-item">
+                <div class="space-list-header">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <span style="font-size:0.9375rem">${escapeHtml(s.name)}</span>
+                      <span class="badge badge-muted" style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.04em">${s.role || 'owner'}</span>
+                    </div>
+                    ${s.address ? `<div style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px">📍 ${escapeHtml(s.address)}</div>` : ''}
+                    ${s.latitude != null && s.longitude != null ? `<div style="font-size:0.75rem;color:var(--text-muted);margin-top:1px">${parseFloat(s.latitude).toFixed(5)}, ${parseFloat(s.longitude).toFixed(5)}</div>` : ''}
+                  </div>
+                  <div style="display:flex;gap:6px;flex-shrink:0">
+                    ${s.role === 'owner' ? `<button class="btn btn-ghost" id="rename-space-${s.id}" style="font-size:0.75rem;padding:4px 10px;height:28px">Edit</button>` : ''}
+                    <button class="btn btn-ghost" id="members-space-${s.id}" style="font-size:0.75rem;padding:4px 10px;height:28px" title="Members">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </button>
+                    ${s.role === 'owner' ? `<button class="btn btn-ghost" style="font-size:0.75rem;padding:4px 10px;height:28px;color:var(--danger)" id="del-space-${s.id}">Delete</button>` : `<button class="btn btn-ghost" style="font-size:0.75rem;padding:4px 10px;height:28px;color:var(--text-muted)" id="leave-space-${s.id}">Leave</button>`}
+                  </div>
+                </div>
+              </div>
+            `).join('') : '<p style="color:var(--text-muted);font-size:0.875rem;margin:0">No spaces yet.</p>'}
+          </div>
+        </div>
+
+        <!-- Account -->
+        <div class="settings-section">
+          <div class="section-title">Account</div>
+          <div class="card">
+            <div id="account-identities" hidden></div>
+            <div class="settings-row" id="account-sign-out">
+              <div class="settings-label">Sign out</div>
+              <a href="${escapeHtml(window.atlassoUrl(`/auth/logout`))}" class="btn btn-ghost" style="font-size:0.875rem;padding:8px 16px">Sign Out</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- App info -->
+        <div style="text-align:center;padding:24px 0;color:var(--text-muted);font-size:0.75rem">
+          Atlasso · Multi-user inventory tracking
+        </div>
+      `;
+
+      // Mount only after this render owns its account DOM; never replace main
+      // content from the optional account request.
+      window.atlassoAccountIdentities?.mount(document.getElementById('account-identities'), {
+        signOut: document.getElementById('account-sign-out'),
+      });
+
+      // Theme chips
+      document.querySelectorAll('.theme-chip').forEach(chip => {
+        chip.addEventListener('click', async () => {
+          const newTheme = chip.dataset.theme;
+          document.querySelectorAll('.theme-chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          document.documentElement.setAttribute('data-theme', newTheme);
+          localStorage.setItem('atlasso-theme', newTheme);
+          settings.theme = newTheme;
+          try {
+            await api.put('/api/settings', { ...settings, theme: newTheme });
+          } catch (err) {
+            toast('Failed to save theme preference', 'error');
+          }
+        });
+      });
+
+      // Space action buttons (edit / members / delete / leave)
+      spaces.forEach(s => {
+        document.getElementById(`members-space-${s.id}`)?.addEventListener('click', () => openMembersModal(s));
+
+        document.getElementById(`leave-space-${s.id}`)?.addEventListener('click', async () => {
+          if (!confirm(`Leave "${s.name}"? You'll lose access to this shared space.`)) return;
+          try {
+            await api.delete(`/api/spaces/${s.id}/members/${user.id}`);
+            toast('Left space', 'info');
+            spaces = spaces.filter(sp => sp.id !== s.id);
+            render();
+          } catch (err) { toast(err.message, 'error'); }
+        });
+
+        document.getElementById(`rename-space-${s.id}`)?.addEventListener('click', () => {
+          renamingSpaceId = s.id;
+          document.getElementById('rename-space-name').value = s.name;
+          document.getElementById('rename-space-address').value = s.address || '';
+          document.getElementById('rename-space-lat').value = s.latitude != null ? s.latitude : '';
+          document.getElementById('rename-space-lng').value = s.longitude != null ? s.longitude : '';
+          document.getElementById('rename-space-error').classList.add('hidden');
+          document.getElementById('rename-gps-hint').textContent = 'Optional. Use the target icon to capture your current GPS position.';
+          // Hide map until we open
+          document.getElementById('rename-space-map').style.display = 'none';
+          document.getElementById('rename-map-hint').style.display = 'none';
+          openModal('rename-space-modal');
+          document.getElementById('rename-space-name').focus();
+          // If coords already set, show map
+          if (s.latitude != null && s.longitude != null) {
+            initMap('rename-space-map', 'rename-space-lat', 'rename-space-lng', 'rename-map-hint');
+          }
+        });
+
+        document.getElementById(`del-space-${s.id}`)?.addEventListener('click', async () => {
+          if (!confirm(`Delete space "${s.name}"? All locations in this space will also be deleted.`)) return;
+          try {
+            await api.delete(`/api/spaces/${s.id}`);
+            toast('Space deleted', 'info');
+            spaces = spaces.filter(sp => sp.id !== s.id);
+            render();
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      });
+
+      // Add space button
+      document.getElementById('add-space-btn').addEventListener('click', () => {
+        document.getElementById('new-space-name').value = '';
+        document.getElementById('new-space-address').value = '';
+        document.getElementById('new-space-lat').value = '';
+        document.getElementById('new-space-lng').value = '';
+        document.getElementById('new-gps-hint').textContent = 'Optional. Use the target icon to capture your current GPS position.';
+        document.getElementById('space-error').classList.add('hidden');
+        document.getElementById('new-space-map').style.display = 'none';
+        document.getElementById('new-map-hint').style.display = 'none';
+        if (maps['new-space-map']) { maps['new-space-map'].remove(); delete maps['new-space-map']; }
+        openModal('add-space-modal');
+        document.getElementById('new-space-name').focus();
+      });
+    }
+
+    // ─── Map helpers ───────────────────────────────────────────────────────────
+    // Custom pin icon (no external image files needed)
+    const pinIcon = L.divIcon({
+      className: '',
+      html: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="40" viewBox="0 0 28 40">
+        <path d="M14 0C6.3 0 0 6.3 0 14c0 9.6 14 26 14 26S28 23.6 28 14C28 6.3 21.7 0 14 0z" fill="#7c3aed"/>
+        <circle cx="14" cy="14" r="6" fill="white"/>
+      </svg>`,
+      iconSize: [28, 40],
+      iconAnchor: [14, 40],
+      popupAnchor: [0, -40],
+    });
+
+    // Map instances keyed by container id
+    const maps = {};
+
+    function initMap(mapId, latId, lngId, mapHintId) {
+      const container = document.getElementById(mapId);
+      if (!container) return;
+
+      // Destroy old instance if any
+      if (maps[mapId]) {
+        maps[mapId].remove();
+        delete maps[mapId];
+      }
+
+      const lat = parseFloat(document.getElementById(latId).value) || 0;
+      const lng = parseFloat(document.getElementById(lngId).value) || 0;
+      const hasCoords = document.getElementById(latId).value !== '';
+
+      container.style.display = 'block';
+      document.getElementById(mapHintId).style.display = 'block';
+
+      // Need to invalidate after display:block before Leaflet measures
+      requestAnimationFrame(() => {
+        const map = L.map(mapId, { zoomControl: true }).setView(
+          hasCoords ? [lat, lng] : [20, 0],
+          hasCoords ? 14 : 2
+        );
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors',
+          maxZoom: 19,
+        }).addTo(map);
+
+        let marker = null;
+
+        function placeMarker(latlng) {
+          if (marker) {
+            marker.setLatLng(latlng);
+          } else {
+            marker = L.marker(latlng, { icon: pinIcon, draggable: true }).addTo(map);
+            marker.on('dragend', () => {
+              const pos = marker.getLatLng();
+              document.getElementById(latId).value = pos.lat.toFixed(6);
+              document.getElementById(lngId).value = pos.lng.toFixed(6);
+            });
+          }
+        }
+
+        if (hasCoords) placeMarker([lat, lng]);
+
+        // Click on map to move pin
+        map.on('click', e => {
+          placeMarker(e.latlng);
+          map.setView(e.latlng);
+          document.getElementById(latId).value = e.latlng.lat.toFixed(6);
+          document.getElementById(lngId).value = e.latlng.lng.toFixed(6);
+        });
+
+        maps[mapId] = map;
+        // Expose marker for external updates
+        maps[mapId]._marker = () => marker;
+        maps[mapId]._placeMarker = placeMarker;
+      });
+    }
+
+    function updateMapPin(mapId, lat, lng) {
+      const m = maps[mapId];
+      if (!m) return;
+      const latlng = L.latLng(lat, lng);
+      m._placeMarker(latlng);
+      m.setView(latlng, 14);
+    }
+
+    // ─── GPS capture helper ────────────────────────────────────────────────────
+    function captureGps(latId, lngId, hintId, mapId, mapHintId) {
+      const hint = document.getElementById(hintId);
+      hint.textContent = 'Getting location…';
+      if (!navigator.geolocation) {
+        hint.textContent = 'Geolocation not supported by your browser.';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          document.getElementById(latId).value = lat.toFixed(6);
+          document.getElementById(lngId).value = lng.toFixed(6);
+          hint.textContent = `Captured (±${Math.round(pos.coords.accuracy)}m accuracy)`;
+          if (maps[mapId]) {
+            updateMapPin(mapId, lat, lng);
+          } else {
+            initMap(mapId, latId, lngId, mapHintId);
+          }
+        },
+        err => { hint.textContent = 'Could not get location: ' + err.message; },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    // ─── Rename/Edit space modal ───────────────────────────────────────────────
+    let renamingSpaceId = null;
+    document.getElementById('rename-space-close').addEventListener('click', () => closeModal('rename-space-modal'));
+    document.getElementById('rename-space-cancel').addEventListener('click', () => closeModal('rename-space-modal'));
+    document.getElementById('rename-gps-btn').addEventListener('click', () => {
+      captureGps('rename-space-lat', 'rename-space-lng', 'rename-gps-hint', 'rename-space-map', 'rename-map-hint');
+    });
+    document.getElementById('rename-space-save').addEventListener('click', async () => {
+      const btn = document.getElementById('rename-space-save');
+      const name = document.getElementById('rename-space-name').value.trim();
+      const errEl = document.getElementById('rename-space-error');
+      if (!name) { errEl.textContent = 'Name is required'; errEl.classList.remove('hidden'); return; }
+      const address   = document.getElementById('rename-space-address').value.trim() || null;
+      const latVal    = document.getElementById('rename-space-lat').value;
+      const lngVal    = document.getElementById('rename-space-lng').value;
+      const latitude  = latVal  !== '' ? parseFloat(latVal)  : null;
+      const longitude = lngVal  !== '' ? parseFloat(lngVal)  : null;
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const updated = await api.put(`/api/spaces/${renamingSpaceId}`, { name, address, latitude, longitude });
+        const idx = spaces.findIndex(s => s.id === renamingSpaceId);
+        if (idx !== -1) spaces[idx] = updated;
+        closeModal('rename-space-modal');
+        toast('Space updated', 'success');
+        render();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'Save';
+      }
+    });
+
+    // ─── Add space modal ───────────────────────────────────────────────────────
+    document.getElementById('space-modal-close').addEventListener('click', () => closeModal('add-space-modal'));
+    document.getElementById('space-cancel').addEventListener('click', () => closeModal('add-space-modal'));
+    document.getElementById('new-gps-btn').addEventListener('click', () => {
+      captureGps('new-space-lat', 'new-space-lng', 'new-gps-hint', 'new-space-map', 'new-map-hint');
+    });
+    document.getElementById('space-save').addEventListener('click', async () => {
+      const btn = document.getElementById('space-save');
+      const name = document.getElementById('new-space-name').value.trim();
+      if (!name) {
+        document.getElementById('space-error').textContent = 'Name is required';
+        document.getElementById('space-error').classList.remove('hidden');
+        return;
+      }
+      const address   = document.getElementById('new-space-address').value.trim() || null;
+      const latVal    = document.getElementById('new-space-lat').value;
+      const lngVal    = document.getElementById('new-space-lng').value;
+      const latitude  = latVal !== '' ? parseFloat(latVal)  : null;
+      const longitude = lngVal !== '' ? parseFloat(lngVal)  : null;
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const space = await api.post('/api/spaces', { name, address, latitude, longitude });
+        spaces.push(space);
+        closeModal('add-space-modal');
+        toast(`${name} added`, 'success');
+        render();
+      } catch (err) {
+        document.getElementById('space-error').textContent = err.message;
+        document.getElementById('space-error').classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'Add Space';
+      }
+    });
+
+    // ─── Members modal ─────────────────────────────────────────────────────────
+    let membersSpaceId = null;
+
+    async function openMembersModal(space) {
+      membersSpaceId = space.id;
+      document.getElementById('members-modal-title').textContent = space.name + ' — Members';
+      document.getElementById('members-modal-body').innerHTML = '<div class="spinner" style="margin:16px auto"></div>';
+      openModal('members-modal');
+      try {
+        const members = await api.get(`/api/spaces/${space.id}/members`);
+        const isOwner = space.role === 'owner';
+        document.getElementById('members-modal-body').innerHTML = `
+          <div style="margin-bottom:${isOwner ? '16px' : '0'}">
+            ${members.map(m => `
+              <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+                <div class="member-avatar">
+                  ${m.profile_pic_url ? `<img src="${atlasso.imageSrc(m.profile_pic_url)}" alt="">` : escapeHtml(m.display_name.charAt(0).toUpperCase())}
+                </div>
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:0.875rem;font-weight:500">${escapeHtml(m.display_name)}</div>
+                  ${m.email ? `<div style="font-size:0.75rem;color:var(--text-secondary)">${escapeHtml(m.email)}</div>` : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span class="badge badge-muted" style="font-size:0.65rem;text-transform:uppercase">${m.role}</span>
+                  ${isOwner && m.id !== user.id ? `<button class="btn btn-ghost" data-remove="${m.id}" style="font-size:0.7rem;padding:3px 8px;height:24px;color:var(--danger)">Remove</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          ${isOwner ? `
+            <button class="btn btn-primary" id="generate-invite-btn" style="width:100%;margin-top:4px">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+              Generate invite link
+            </button>
+          ` : ''}
+        `;
+
+        document.querySelectorAll('[data-remove]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const memberId = btn.dataset.remove;
+            if (!confirm('Remove this member from the space?')) return;
+            try {
+              await api.delete(`/api/spaces/${space.id}/members/${memberId}`);
+              toast('Member removed', 'info');
+              openMembersModal(space);
+            } catch (err) { toast(err.message, 'error'); }
+          });
+        });
+
+        document.getElementById('generate-invite-btn')?.addEventListener('click', () => {
+          closeModal('members-modal');
+          openInviteModal(space);
+        });
+      } catch (err) {
+        document.getElementById('members-modal-body').innerHTML = `<p style="color:var(--danger)">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    document.getElementById('members-modal-close').addEventListener('click', () => closeModal('members-modal'));
+    document.getElementById('members-modal-cancel').addEventListener('click', () => closeModal('members-modal'));
+
+    // ─── Invite modal ──────────────────────────────────────────────────────────
+    async function openInviteModal(space) {
+      document.getElementById('invite-space-name').textContent = space.name;
+      document.getElementById('invite-link-input').value = 'Generating…';
+      document.getElementById('invite-link-hint').textContent = 'Expires in 7 days.';
+      document.getElementById('copy-invite-btn').textContent = 'Copy';
+      document.getElementById('invite-error').classList.add('hidden');
+      openModal('invite-modal');
+      try {
+        const data = await api.post(`/api/spaces/${space.id}/invite`, {});
+        document.getElementById('invite-link-input').value = data.invite_url;
+        document.getElementById('invite-link-hint').textContent =
+          `Expires ${new Date(data.expires_at).toLocaleDateString()}.`;
+      } catch (err) {
+        document.getElementById('invite-link-input').value = '';
+        document.getElementById('invite-error').textContent = err.message;
+        document.getElementById('invite-error').classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('invite-modal-close').addEventListener('click', () => closeModal('invite-modal'));
+    document.getElementById('invite-modal-cancel').addEventListener('click', () => closeModal('invite-modal'));
+    document.getElementById('copy-invite-btn').addEventListener('click', () => {
+      const url = document.getElementById('invite-link-input').value;
+      if (!url || url === 'Generating…') return;
+      navigator.clipboard.writeText(url).then(() => {
+        document.getElementById('copy-invite-btn').textContent = 'Copied!';
+        setTimeout(() => { document.getElementById('copy-invite-btn').textContent = 'Copy'; }, 2000);
+      });
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    load();
+  </script>
+</body>
+</html>

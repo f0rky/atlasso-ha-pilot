@@ -1,0 +1,5 @@
+-- Add geo attributes to spaces
+ALTER TABLE spaces
+  ADD COLUMN IF NOT EXISTS address   TEXT,
+  ADD COLUMN IF NOT EXISTS latitude  DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;

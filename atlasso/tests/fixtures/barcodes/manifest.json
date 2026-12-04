@@ -1,0 +1,23 @@
+[
+  {
+    "filename": "ean13_clean_5901234123457.png",
+    "symbology": "EAN_13",
+    "expected_text": "5901234123457",
+    "expected_decode": "success",
+    "quality": "clean valid barcode with high contrast and generous quiet zone"
+  },
+  {
+    "filename": "ean13_low_contrast_4006381333931.png",
+    "symbology": "EAN_13",
+    "expected_text": "4006381333931",
+    "expected_decode": "success",
+    "quality": "lower-quality but decodable barcode: low contrast gray bars on off-white background"
+  },
+  {
+    "filename": "invalid_non_barcode_noise.png",
+    "symbology": null,
+    "expected_text": null,
+    "expected_decode": "failure",
+    "quality": "deterministic non-barcode checker/noise image"
+  }
+]

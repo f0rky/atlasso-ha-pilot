@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Locations — Atlasso</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const t = localStorage.getItem('atlasso-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    .space-section { margin-bottom: 24px; }
+    .space-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .space-name {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .add-fab {
+      position: fixed;
+      bottom: calc(var(--nav-height) + 16px);
+      right: 16px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .add-fab:hover { background: var(--accent-hover); transform: scale(1.05); }
+    .add-fab svg { width: 22px; height: 22px; }
+    .loc-icon-thumb {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      object-fit: cover;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1>Locations</h1>
+    <div class="header-actions">
+      <a href="settings.html" class="header-icon-btn" title="Settings" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div id="locations-list">
+      <div class="loading-overlay"><div class="spinner"></div></div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" role="navigation">
+    <a href="./" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+    <a href="locations.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locations</span></a>
+    <a href="scan.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Scan</span></a>
+    <a href="items.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Items</span></a>
+    <a href="shopping.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span></a>
+  </nav>
+
+  <button class="add-fab" id="add-btn" title="Add location" aria-label="Add location">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+
+  <!-- Create location modal -->
+  <div class="modal-overlay hidden" id="create-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Location</h2>
+        <button class="modal-close" id="modal-close">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="create-form">
+          <div class="form-group">
+            <label class="form-label" for="loc-name">Name *</label>
+            <input class="form-input" id="loc-name" type="text" required placeholder="e.g. Kitchen Shelf" maxlength="100">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="loc-space">Space *</label>
+            <select class="form-select" id="loc-space" required>
+              <option value="">— Select space —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="loc-parent">Parent location</label>
+            <select class="form-select" id="loc-parent">
+              <option value="">— Top level —</option>
+            </select>
+          </div>
+          <div id="create-error" class="hidden" style="color:var(--danger);font-size:0.875rem;margin-bottom:12px;"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="cancel-btn">Cancel</button>
+        <button class="btn btn-primary" id="save-btn">Add Location</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+
+    let spaces = [];
+    let locations = [];
+
+    async function load() {
+      try {
+        [spaces, locations] = await Promise.all([
+          api.get('/api/spaces'),
+          api.get('/api/locations'),
+        ]);
+        render();
+      } catch (err) {
+        document.getElementById('locations-list').innerHTML =
+          `<div class="empty-state"><p style="color:var(--danger)">${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function render() {
+      const container = document.getElementById('locations-list');
+      if (!locations.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <p>No locations yet. Add your first location!</p>
+          </div>`;
+        return;
+      }
+
+      // Group by space
+      const bySpace = {};
+      for (const loc of locations) {
+        if (!bySpace[loc.space_id]) bySpace[loc.space_id] = {
+          name: loc.space_name,
+          address: loc.space_address,
+          latitude: loc.space_latitude,
+          longitude: loc.space_longitude,
+          locs: [],
+        };
+        bySpace[loc.space_id].locs.push(loc);
+      }
+
+      container.innerHTML = Object.entries(bySpace).map(([spaceId, group]) => `
+        <div class="space-section">
+          <div class="space-header">
+            <div>
+              <span class="space-name">${escapeHtml(group.name)}</span>
+              ${group.address ? `<div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px">📍 ${escapeHtml(group.address)}</div>` : ''}
+            </div>
+            ${group.latitude != null && group.longitude != null ? `
+              <a href="https://maps.google.com/?q=${encodeURIComponent(group.latitude)},${encodeURIComponent(group.longitude)}" target="_blank" rel="noopener" style="font-size:0.75rem;color:var(--accent);text-decoration:none;flex-shrink:0">Map →</a>
+            ` : ''}
+          </div>
+          <div class="loc-grid">
+            ${group.locs.map(loc => {
+              const count = parseInt(loc.item_count, 10) || 0;
+              return `
+                <a class="loc-grid-card ${count === 0 ? 'dimmed' : ''}" href="${escapeHtml(window.atlassoUrl(`/location.html?id=${encodeURIComponent(loc.id)}`))}">
+                  ${loc.icon_url ? `<img class="loc-icon-thumb" src="${atlasso.imageSrc(loc.icon_url)}" alt="">` : ''}
+                  <div class="loc-grid-name">${escapeHtml(loc.name)}</div>
+                  <div class="loc-grid-meta">
+                    <span>${count} item${count !== 1 ? 's' : ''}</span>
+                    <span class="badge-id" style="font-size:0.6rem">${loc.atlasso_id}</span>
+                  </div>
+                </a>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ─── Create modal ────────────────────────────────────────────────────────
+    document.getElementById('add-btn').addEventListener('click', () => {
+      const spaceSel = document.getElementById('loc-space');
+      spaceSel.innerHTML = '<option value="">— Select space —</option>' +
+        spaces.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+
+      const parentSel = document.getElementById('loc-parent');
+      parentSel.innerHTML = '<option value="">— Top level —</option>' +
+        locations.map(l => `<option value="${l.id}">${escapeHtml(l.name)} (${escapeHtml(l.space_name)})</option>`).join('');
+
+      openModal('create-modal');
+      document.getElementById('loc-name').focus();
+    });
+
+    document.getElementById('modal-close').addEventListener('click', () => closeModal('create-modal'));
+    document.getElementById('cancel-btn').addEventListener('click', () => closeModal('create-modal'));
+
+    document.getElementById('save-btn').addEventListener('click', async () => {
+      const errEl = document.getElementById('create-error');
+      errEl.classList.add('hidden');
+      const btn = document.getElementById('save-btn');
+      const name = document.getElementById('loc-name').value.trim();
+      const space_id = document.getElementById('loc-space').value;
+      const parent_id = document.getElementById('loc-parent').value;
+      if (!name) { errEl.textContent = 'Name is required'; errEl.classList.remove('hidden'); return; }
+      if (!space_id) { errEl.textContent = 'Space is required'; errEl.classList.remove('hidden'); return; }
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      try {
+        const loc = await api.post('/api/locations', { name, space_id, parent_id: parent_id || null });
+        closeModal('create-modal');
+        toast(`${name} added`, 'success');
+        window.location.href = window.atlassoUrl(`/location.html?id=${loc.id}`);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Add Location';
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    load();
+  </script>
+</body>
+</html>

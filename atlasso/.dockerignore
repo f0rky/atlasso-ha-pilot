@@ -1,0 +1,23 @@
+# No private configuration, live uploads, dependencies, Git metadata or local evidence.
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules
+**/node_modules
+data
+logs
+*.log
+state
+reports
+.hermes
+coverage
+dist
+__pycache__
+**/__pycache__
+*.pyc
+*.dump
+*.sqlite
+*.db
+.DS_Store
